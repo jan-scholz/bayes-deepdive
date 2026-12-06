@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assessing Bayesian model error: an interactive guide</title>
+<style>
+:root{
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1f24; --muted:#5f6571; --line:#e4e1da; --soft:#f3f1eb;
+  --a:#2f6bd8; --b:#d0691a; --truth:#7a808b; --good:#1d8549; --bad:#c43d12; --warn:#b98207;
+  --code:#f4f2ec; --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04); --tt-shadow:0 4px 18px rgba(0,0,0,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#131519; --panel:#1b1e23; --ink:#e7e5e0; --muted:#9ba1ac; --line:#2d3139; --soft:#22252b;
+    --a:#6f9dff; --b:#ff9a4d; --truth:#9ba1ac; --good:#4ec27f; --bad:#ff7448; --warn:#e8b84a; --code:#20232a;
+    --shadow:none; --tt-shadow:0 6px 24px rgba(0,0,0,.55); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .inner{max-width:1120px;margin:0 auto;padding:8px 20px;display:flex;gap:4px 16px;flex-wrap:wrap;font-size:14px}
+main a{color:var(--a)}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--ink)}
+h1{font-size:36px;line-height:1.15;margin:44px 0 8px;letter-spacing:-.01em}
+h2{font-size:26px;margin:64px 0 6px;letter-spacing:-.01em;scroll-margin-top:56px}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:8px 0 12px;max-width:76ch}
+.lede{font-size:18px;color:var(--muted);max-width:70ch}
+.kicker{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:64px}
+.kicker + h2{margin-top:2px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.side{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+@media (max-width:900px){.grid2,.grid3,.side{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
+.three-q{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+@media (max-width:900px){.three-q{grid-template-columns:1fr}}
+.three-q .panel h3{margin-top:0}
+.three-q .num{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--soft);text-align:center;line-height:26px;font-weight:600;margin-right:6px;font-size:14px}
+.callout{border-left:3px solid var(--a);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;max-width:none}
+.callout.warn{border-color:var(--warn)}
+.callout p{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+.chip.a{background:var(--a)} .chip.b{background:var(--b)} .chip.tie{background:var(--soft);color:var(--muted)}
+.ca{color:var(--a);font-weight:600} .cb{color:var(--b);font-weight:600}
+/* controls */
+.ctl{margin:10px 0}
+.ctl-top{display:flex;justify-content:space-between;font-size:14px}
+.ctl-top output{font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--a)}
+.model-b input[type=range]{accent-color:var(--b)}
+.ctl-group{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.ctl-group:first-child{border-top:0;margin-top:0;padding-top:0}
+.pg-side{align-items:stretch}
+.pg-side>div:last-child{display:flex;flex-direction:column}
+.pg-side>div:last-child>.grid3{flex:1}
+.has-tip{text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:3px;cursor:help}
+.has-tip:focus{outline:none}
+.has-tip:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:3px}
+.tt{position:fixed;left:0;top:0;z-index:100;max-width:300px;padding:9px 12px;background:var(--panel);color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;box-shadow:var(--tt-shadow);font-size:13px;line-height:1.45;font-weight:400;
+  text-transform:none;letter-spacing:normal;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .08s ease,transform .08s ease}
+.tt.on{opacity:1;transform:none}
+.tt.below{transform:translateY(-3px)}
+.tt.below.on{transform:none}
+.tt-title{font-weight:600;margin-bottom:2px}
+.tt::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:var(--panel);
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.tt.below::after{bottom:auto;top:-6px;transform:rotate(225deg)}
+.data-bar{padding:14px 18px}
+.data-bar-title{margin:0 0 6px;font-size:15px}
+.hrow{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px 28px;align-items:end}
+.hrow .ctl{margin:0}
+@media (max-width:900px){.hrow{grid-template-columns:1fr 1fr}}
+.ctl-group h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.a{background:var(--a)} .dot.b{background:var(--b)}
+select,button{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--soft);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* charts */
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .baseline{stroke:var(--muted);stroke-width:1}
+.chart text{fill:var(--muted);font:11px system-ui,sans-serif}
+.chart .lab{font-size:11.5px}
+.chart .ann{fill:var(--ink);font-size:12px;font-weight:600}
+.chart-title{font-size:14px;font-weight:600;margin:0 0 4px}
+.chart-sub{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.legend span.pt::before{width:8px;height:8px;border-radius:50%}
+.legend span.box::before{width:12px;height:10px;opacity:.35;border-radius:2px}
+/* stat boxes */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--soft);border-radius:10px;padding:8px 10px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.yes{color:var(--good)} .no{color:var(--bad)}
+/* reference cards */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.cards{grid-template-columns:1fr}}
+.card h3{margin:0 0 2px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card h3 .tag{font-size:12px;font-weight:500;color:var(--muted)}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math}
+.card .formula{background:var(--code);border-radius:8px;padding:8px 14px;margin:10px 0 12px;overflow-x:auto;overflow-y:hidden}
+.card .formula math[display=block]{font-size:19px;margin:4px 0}
+.card .formula-note{text-align:center;font-size:13px;color:var(--muted);margin-top:2px}
+.card dd math{font-size:1.08em}
+.card dl{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;margin:8px 0 0;font-size:14px}
+.card dt{color:var(--muted)}
+.card dd{margin:0}
+/* quiz */
+.quiz{margin:14px 0}
+.quiz .q{font-weight:600;margin-bottom:8px}
+.quiz .opts{display:flex;flex-direction:column;gap:6px}
+.quiz .opts button{text-align:left;background:var(--panel)}
+.quiz .opts button.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+.quiz .opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.quiz .expl{display:none;margin-top:8px;font-size:14.5px}
+.quiz.done .expl{display:block}
+.verdict{padding:10px 14px;border-radius:10px;background:var(--soft);margin-top:10px;font-size:14.5px}
+.math{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:1.05em}
+footer{margin-top:60px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<nav><div class="inner">
+  <a href="#top"><b>Bayesian model error</b></a>
+  <a href="#overview">Overview</a>
+  <a href="#one">One forecast</a>
+  <a href="#proper">Proper scores</a>
+  <a href="#playground">Playground</a>
+  <a href="#elpd">ELPD &amp; dse</a>
+  <a href="#reference">Reference</a>
+  <a href="#diagnose">Diagnose</a>
+  <a href="#code">Code</a>
+  <a href="#quiz">Quiz</a>
+</div></nav>
+<main id="top">
+
+<h1>How to assess error in a Bayesian model</h1>
+<p class="lede">A Bayesian model doesn't output a single prediction. It outputs a <b>predictive distribution</b>. So "how wrong is it?" splits into three separate questions, each answered by a different family of metrics. This page lets you break models on purpose and watch which metrics notice.</p>
+
+<div class="three-q" id="overview">
+  <div class="panel"><h3><span class="num">1</span>Is the center right?</h3>
+    <p class="small">Point metrics. They reduce the distribution to one number (mean or median) and compare it with <i>y</i>.</p>
+    <p class="small"><b>bias · <span data-tip-key="MAE">MAE</span> · <span data-tip-key="RMSE">RMSE</span></b></p></div>
+  <div class="panel"><h3><span class="num">2</span>Is the uncertainty the right size?</h3>
+    <p class="small">Calibration. Do 80% intervals contain the outcome 80% of the time? Sharpness: how narrow are they?</p>
+    <p class="small"><b><span data-tip-key="cov">cov50</span> · <span data-tip-key="cov">cov80</span> · <span data-tip-key="cov">cov95</span> · interval width · <span data-tip-key="PIT">PIT</span></b></p></div>
+  <div class="panel"><h3><span class="num">3</span>Is the whole distribution good?</h3>
+    <p class="small">Proper scoring rules. They score calibration and sharpness together, and nobody can game them.</p>
+    <p class="small"><b>log score · <span data-tip-key="ELPD">ELPD</span> (+ <span data-tip-key="se">se</span>, <span data-tip-key="dse">dse</span>) · <span data-tip-key="CRPS">CRPS</span> · interval score</b></p></div>
+</div>
+
+<div class="callout"><p><b>Guiding principle</b> (Gneiting, Balabdaoui &amp; Raftery, 2007): <i>make the predictive distribution as sharp as possible, subject to calibration.</i> Proper scoring rules reward exactly that trade-off. Coverage on its own rewards only calibration, and you can buy it with infinitely wide intervals.</p></div>
+
+<div class="panel tablewrap" style="margin-top:16px">
+<table>
+<thead><tr><th>Metric</th><th>Definition (per point, then averaged/summed)</th><th>Better</th><th>Units</th><th>Type</th></tr></thead>
+<tbody>
+<tr><td><b>Bias</b></td><td><span class="math">ŷ − y</span>, averaged</td><td>≈ 0</td><td>y</td><td>point</td></tr>
+<tr><td><b><span data-tip-key="MAE">MAE</span></b></td><td><span class="math">|ŷ − y|</span>, with ŷ = predictive median</td><td>lower</td><td>y</td><td>point</td></tr>
+<tr><td><b><span data-tip-key="RMSE">RMSE</span></b></td><td><span class="math">√ mean (ŷ − y)²</span>, with ŷ = predictive mean</td><td>lower</td><td>y</td><td>point</td></tr>
+<tr><td><b><span data-tip-key="cov">cov80</span> / <span data-tip-key="cov">cov95</span></b></td><td>share of <i>y</i> inside the central 80% / 95% predictive interval</td><td>≈ nominal</td><td>fraction</td><td>calibration (not a score)</td></tr>
+<tr><td><b><span data-tip-key="PIT">PIT</span></b></td><td><span class="math">F(y)</span>: where <i>y</i> falls in its own predictive CDF</td><td>uniform</td><td>–</td><td>calibration diagnostic</td></tr>
+<tr><td><b>Log score</b></td><td><span class="math">−log p(y)</span></td><td>lower</td><td>nats (depend on y's units)</td><td>strictly proper, local</td></tr>
+<tr><td><b><span data-tip-key="ELPD">ELPD</span></b></td><td><span class="math">Σ log p(ỹ<sub>i</sub>)</span> on unseen data (LOO, CV, test set)</td><td>higher</td><td>nats</td><td>strictly proper (sum)</td></tr>
+<tr><td><b><span data-tip-key="se">se</span> / <span data-tip-key="dse">dse</span></b></td><td>standard error of ELPD / of an ELPD <i>difference</i></td><td>–</td><td>nats</td><td>uncertainty of the comparison</td></tr>
+<tr><td><b><span data-tip-key="CRPS">CRPS</span></b></td><td><span class="math">∫ (F(x) − 𝟙{x ≥ y})² dx</span></td><td>lower</td><td>y</td><td>strictly proper</td></tr>
+<tr><td><b>Interval score</b></td><td>width + (2/α) × distance outside the interval</td><td>lower</td><td>y</td><td>proper for that interval</td></tr>
+</tbody></table>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 1</div>
+<h2 id="one">One forecast, one outcome</h2>
+<p>For one new data point, your model's predictive distribution is <span class="math">Normal(0, σ)</span>. Then the outcome <i>y</i> arrives. Drag <i>y</i> and σ to see how each metric reacts to the same miss.</p>
+
+<div class="side">
+  <div class="panel">
+    <div id="one-controls"></div>
+    <div class="stats" id="one-stats"></div>
+  </div>
+  <div>
+    <div class="grid2">
+      <div class="panel"><p class="chart-title">Predictive density and the log score</p>
+        <p class="chart-sub">The log score only reads the height of the curve at <i>y</i>.</p>
+        <div id="one-pdf"></div>
+        <div class="legend"><span style="--c:var(--a)">density p(x)</span><span class="box" style="--c:var(--a)">80% / 95% interval</span><span style="--c:var(--bad)">outcome y</span></div></div>
+      <div class="panel"><p class="chart-title">Predictive CDF and the CRPS</p>
+        <p class="chart-sub">CRPS is the <b>shaded area</b> between F(x) and the step at <i>y</i>.</p>
+        <div id="one-cdf"></div>
+        <div class="legend"><span style="--c:var(--a)">CDF F(x)</span><span style="--c:var(--bad)">step 𝟙{x ≥ y}</span><span class="box" style="--c:var(--a)">area = CRPS</span></div></div>
+    </div>
+    <div class="panel" style="margin-top:18px"><p class="chart-title">Penalty curves: each score as a function of where <i>y</i> lands (current σ)</p>
+      <div id="one-pen"></div>
+      <div class="legend"><span style="--c:var(--a)">log score −log p(y)</span><span style="--c:var(--b)">CRPS</span><span style="--c:var(--truth)">absolute error |y − μ|</span></div></div>
+  </div>
+</div>
+
+<div class="grid2" style="margin-top:6px">
+  <div class="callout"><p><b>The log score is local and harsh.</b> For a Normal it equals <span class="math">z²/2 + log σ + const</span>, so it grows with the square of the standardized miss. A confident miss (small σ, large |y|) is punished severely. If the density at y is 0, the log score is infinite.</p></div>
+  <div class="callout"><p><b>CRPS is distance-aware and forgiving.</b> For large misses it grows only linearly in |y − μ|. As σ → 0 the CDF turns into a step and CRPS becomes the <b>absolute error</b>. CRPS is a probabilistic generalization of MAE, in the same units.</p></div>
+</div>
+<p class="small muted">Try it: set y = 0.5 and shrink σ from 3. Both scores first improve (the forecast gets sharper and still covers y), then get worse once σ is too small for the miss. That trade-off between sharpness and calibration is what proper scores measure.</p>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 2</div>
+<h2 id="proper">Why "proper" matters</h2>
+<p>A scoring rule is <b>proper</b> if your best expected score comes from reporting what you actually believe. Here the truth is <span class="math">Normal(0, 1)</span> and the forecast is <span class="math">Normal(b, s)</span>. Each panel shows the <i>expected</i> score as a function of the forecast SD <i>s</i>.</p>
+<div class="panel">
+  <div class="row" style="max-width:420px" id="proper-controls"></div>
+  <div class="grid4" style="margin-top:8px">
+    <div><p class="chart-title">E[log score] ↓</p><div id="pr-ls"></div></div>
+    <div><p class="chart-title">E[CRPS] ↓</p><div id="pr-crps"></div></div>
+    <div><p class="chart-title">E[interval score 95%] ↓</p><div id="pr-is"></div></div>
+    <div><p class="chart-title">cov95 (looks "better" ↑)</p><div id="pr-cov"></div></div>
+  </div>
+  <div class="legend"><span style="--c:var(--truth)">dashed line = true SD (s = 1)</span><span class="pt" style="--c:var(--bad)">best s for this metric</span></div>
+  <p class="small" id="proper-read" style="margin-top:8px"></p>
+</div>
+<div class="callout warn"><p>With <b>b = 0</b>, every proper score is minimized at <b>s = 1</b>: being honest wins. Coverage keeps "improving" as you widen the forecast, all the way to 100%. So <b>never judge a model on coverage alone</b>: read it next to interval width, or use a proper score such as the interval score.</p>
+<p>Now add bias. The proper scores now prefer a <i>wider</i> forecast; for the log score the optimum is exactly <span class="math">s = √(1 + b²)</span>. A model whose mean is off should report more uncertainty, and proper scores reward it for doing so.</p></div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 3</div>
+<h2 id="playground">Playground: a whole test set, two models</h2>
+<p>The data come from <span class="math">y = f(x) + noise</span>. Two models, <span class="ca">A</span> and <span class="cb">B</span>, give Normal predictive distributions for each point, and you choose how each one is wrong. Every metric is computed on <b>fresh test data</b>, so the summed log score is an honest out-of-sample ELPD. That's the quantity LOO-CV approximates.</p>
+
+<div class="panel data-bar">
+  <h3 class="data-bar-title">Data-generating process</h3>
+  <div class="hrow" id="ctl-data"></div>
+</div>
+<div class="side pg-side" style="margin-top:18px">
+  <div class="panel" id="pg-controls">
+    <div class="ctl-group" id="ctl-a"><h3><span class="dot a"></span>Model A</h3></div>
+    <div class="ctl-group model-b" id="ctl-b"><h3><span class="dot b"></span>Model B</h3></div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <p class="chart-title" style="margin:0">Test data with the predictive bands of</p>
+        <div class="seg" id="show-seg"><button data-v="A">Model A</button><button data-v="B">Model B</button></div>
+      </div>
+      <div id="pg-data"></div>
+      <div class="legend"><span id="lg-mean" style="--c:var(--a)">predictive mean</span><span class="box" id="lg-band" style="--c:var(--a)">80% / 95% band</span><span style="--c:var(--truth)">true f(x)</span><span class="pt" style="--c:var(--muted)">inside 80%</span><span class="pt" style="--c:var(--warn)">outside 80%</span><span class="pt" style="--c:var(--bad)">outside 95%</span></div>
+    </div>
+    <div class="grid3" style="margin-top:18px">
+      <div class="panel"><p class="chart-title">PIT histogram, <span class="ca">A</span></p><p class="chart-sub">Flat = calibrated</p><div id="pg-pit-a"></div></div>
+      <div class="panel"><p class="chart-title">PIT histogram, <span class="cb">B</span></p><p class="chart-sub">∪ narrow · ∩ wide · tilt = bias</p><div id="pg-pit-b"></div></div>
+      <div class="panel"><p class="chart-title">Coverage at every level</p><p class="chart-sub">Below diagonal = overconfident</p><div id="pg-cal"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2" style="margin-top:18px;grid-template-columns:3fr 2fr">
+  <div class="panel tablewrap"><p class="chart-title">Scoreboard</p>
+    <table id="scoreboard"></table>
+    <p class="small muted" style="margin-bottom:0">Hover a metric name to see its definition. Coverage ± shows the binomial standard error √(p(1−p)/n) at the nominal level. Coverage inside about ±2 SE of nominal is consistent with good calibration.</p>
+  </div>
+  <div class="panel"><p class="chart-title">Things to try</p>
+    <ul class="small" style="padding-left:18px;margin:6px 0">
+      <li>Change A's <b>spread</b> from 0.5 to 2. <b>Bias, MAE and RMSE don't move at all</b>, because point metrics can't see uncertainty.</li>
+      <li><b>Overconfident</b> A: cov95 drops, the PIT is ∪-shaped, and the log score is hit much harder than CRPS.</li>
+      <li><b>Underconfident</b> A: coverage is above nominal. That's still miscalibration, and you pay for it in width and interval score.</li>
+      <li><b>Biased</b> A: the PIT tilts to one side and coverage drops even though the spread is right.</li>
+      <li><b>Misses the curve</b>, then raise its spread: log score and coverage partly recover, but MAE can't.</li>
+      <li>Set noise to <b>heavy tails</b>: a handful of outliers dominates the log score and RMSE.</li>
+      <li>Set <b>n = 20</b> and press <b>Redraw</b> a few times. Winners flip, because metrics are estimates with noise. That's what <b>se</b> and <b>dse</b> quantify.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 4</div>
+<h2 id="elpd">ELPD, se, elpd_diff and dse</h2>
+<p><b>ELPD</b> (expected log pointwise predictive density) is the log score with the sign flipped, summed over data points, for data the model has <i>not</i> seen:</p>
+<p class="math" style="font-size:19px;text-align:center;max-width:none">elpd = Σ<sub>i</sub> E<sub>true</sub>[ log p(ỹ<sub>i</sub> | y) ] &nbsp;&nbsp; (higher is better)</p>
+<div class="grid2">
+  <div>
+    <p>You never have the true future data, so ELPD is <b>estimated</b>:</p>
+    <ul>
+      <li><b>Held-out test set</b>: <span class="math">Σ log p(y<sup>test</sup><sub>i</sub> | y<sup>train</sup>)</span>. This page does this.</li>
+      <li><b>PSIS-LOO</b> (<code>az.loo</code>, R <code>loo::loo</code>) approximates leave-one-out CV from a single fit. Check the Pareto <i>k̂</i> diagnostics: values above about 0.7 mean that point's estimate is unreliable.</li>
+      <li><b>K-fold CV</b> is more robust but needs K refits. <b>WAIC</b> is asymptotically equivalent to LOO but less robust.</li>
+    </ul>
+    <p>The in-sample <code>lppd</code> = <span class="math">Σ log p(y<sub>i</sub> | y)</span> is optimistic because the model has already seen those points. The gap <code>p_loo = lppd − elpd_loo</code> is the <i>effective number of parameters</i>.</p>
+  </div>
+  <div>
+    <p><b>se</b>: the standard error of <i>one</i> model's ELPD, <span class="math">√(n · Var(elpd<sub>i</sub>))</span>. It mainly reflects how different the data points are from each other, so it's nearly useless for comparing models.</p>
+    <p><b>elpd_diff and dse</b>: compare models <i>point by point</i>. With <span class="math">d<sub>i</sub> = elpd<sub>A,i</sub> − elpd<sub>B,i</sub></span>:</p>
+    <p class="math" style="text-align:center">elpd_diff = Σ d<sub>i</sub>, &nbsp;&nbsp; dse = √(n · Var(d<sub>i</sub>))</p>
+    <p>Both models find the same points hard, so the <i>d</i><sub>i</sub> vary much less than the individual <i>elpd</i><sub>i</sub>. That makes <b>dse ≪ √(se<sub>A</sub>² + se<sub>B</sub>²)</b>. ArviZ calls it <code>dse</code>; R's <code>loo_compare</code> calls it <code>se_diff</code>.</p>
+  </div>
+</div>
+<div class="callout"><p><b>How to read it</b> (Vehtari et al.; Sivula et al. 2022): if |elpd_diff| &lt; 4, the models have very similar predictive performance and dse isn't reliable. If it's larger, compare it with dse: a difference of several dse is fairly clear evidence. dse itself is <i>optimistic</i> when n is small, when the models are nearly identical, or under outliers and misspecification.</p></div>
+
+<div class="panel tablewrap" style="margin-top:14px"><p class="chart-title">What <code>az.compare({"A": …, "B": …})</code> would show for the playground's current models</p>
+  <table id="compare"></table>
+  <div class="verdict" id="compare-verdict"></div>
+</div>
+
+<div class="grid2" style="margin-top:18px">
+  <div class="panel"><p class="chart-title">Pointwise differences <span class="math">d<sub>i</sub> = log p<sub>A</sub>(y<sub>i</sub>) − log p<sub>B</sub>(y<sub>i</sub>)</span></p>
+    <p class="chart-sub">elpd_diff is the sum of these dots and dse comes from their spread. A few big dots far from zero usually mean confident misses.</p>
+    <div id="elpd-pw"></div>
+    <div class="legend"><span class="pt" style="--c:var(--a)">A better at this point</span><span class="pt" style="--c:var(--b)">B better at this point</span></div></div>
+  <div class="panel"><p class="chart-title">Is dse honest? 200 fresh test sets</p>
+    <p class="chart-sub">Repeat the A-vs-B comparison on 200 new test sets from the same process. dse tries to estimate the spread of this histogram from <i>one</i> set.</p>
+    <div id="elpd-rep"></div>
+    <p class="small" id="elpd-rep-read"></p></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 5</div>
+<h2 id="reference">Metric reference</h2>
+<p>Notation: <i>y</i> is the observed value, <i>F</i>/<i>p</i> is the predictive CDF/density, <i>X, X′</i> are independent draws from the predictive, and ŷ is a point summary.</p>
+<div class="cards">
+
+<div class="panel card"><h3>Log score <span class="tag">lower is better (as −log p)</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>LS</mi><mrow><mo>(</mo><mi>F</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mo>=</mo><mo form="prefix">−</mo><mi>log</mi><mo>&#x2061;</mo><mspace width="0.17em"/><mi>p</mi><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></mrow></math></div>
+  <dl>
+    <dt>Rewards</dt><dd>High density exactly at the outcome. Strictly proper, and <i>local</i>: it ignores the shape of the distribution away from <i>y</i>.</dd>
+    <dt>Sensitive to</dt><dd>Tail misses, which are penalized without limit. One confident miss can dominate the average.</dd>
+    <dt>Pitfalls</dt><dd>Units: rescaling y by c shifts every score by log c, so only compare models on the <i>same</i> data. Sign conventions differ: scoringrules uses −log p, ArviZ uses +log p ("elpd"), and deviance is −2 × elpd.</dd>
+    <dt>From draws</dt><dd>Average the <i>likelihood</i> over posterior draws, <span class="math">log (1/S) Σ<sub>s</sub> p(y | θ<sub>s</sub>)</span>, using logsumexp. Don't run a KDE over predictive draws.</dd>
+    <dt>Relative</dt><dd>The Dawid–Sebastiani score <span class="math">z² + 2 log σ</span> is the Gaussian log score computed from only the mean and variance.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>ELPD, se, dse <span class="tag">higher is better</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>elpd</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>log</mi><mo>&#x2061;</mo><mspace width="0.17em"/><mi>p</mi><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>|</mo><msub><mi>y</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub><mo>)</mo></mrow></mrow></math><math display="block"><mrow><mi>dse</mi><mo>=</mo><msqrt><mrow><mi>n</mi><mo>·</mo><mi>Var</mi><mo>&#x2061;</mo><mspace width="0.17em"/><mrow><mo>(</mo><msub><mi>elpd</mi><mrow><mi>A</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>−</mo><msub><mi>elpd</mi><mrow><mi>B</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>)</mo></mrow></mrow></msqrt></mrow></math></div>
+  <dl>
+    <dt>Rewards</dt><dd>Out-of-sample predictive accuracy of the whole distribution. It's the log score, summed and with the sign flipped.</dd>
+    <dt>Use for</dt><dd>Model comparison with <code>az.compare</code> / <code>loo_compare</code>. Always look at elpd_diff <i>and</i> dse, and check Pareto k̂.</dd>
+    <dt>Pitfalls</dt><dd>Comparing in-sample lppd. Calling a difference "significant" when |diff| &lt; 4. Comparing ELPDs across different datasets or likelihood types (discrete vs continuous). Ignoring warnings for k̂ &gt; 0.7.</dd>
+    <dt>Note</dt><dd>Mean log score = −elpd / n. They're the same information, scaled differently.</dd>
+    <dt>Info</dt><dd><math><msub><mi>y</mi><mrow><mo>−</mo><mi>i</mi></mrow></msub></math> is all the data <i>except</i> point <i>i</i>, so each point is predicted by a model that never saw it (leave-one-out). The subscripts A and B in dse refer to the two models being compared, point by point.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>CRPS <span class="tag">lower is better</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>CRPS</mi><mrow><mo>(</mo><mi>F</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mo>=</mo><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>∞</mi></mrow><mi>∞</mi></msubsup><msup><mrow><mo>(</mo><mi>F</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mo>−</mo><mi>𝟙</mi><mrow><mo>{</mo><mi>x</mi><mo>≥</mo><mi>y</mi><mo>}</mo></mrow><mo>)</mo></mrow><mn>2</mn></msup><mspace width="0.17em"/><mi>d</mi><mi>x</mi></mrow></math><math display="block"><mrow><mo>=</mo><mi>𝔼</mi><mrow><mo>|</mo><mspace width="0.12em"/><mi>X</mi><mo>−</mo><mi>y</mi><mspace width="0.08em"/><mo>|</mo></mrow><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>𝔼</mi><mrow><mo>|</mo><mspace width="0.12em"/><mi>X</mi><mo>−</mo><msup><mi>X</mi><mo>′</mo></msup><mspace width="0.08em"/><mo>|</mo></mrow></mrow></math></div>
+  <dl>
+    <dt>Rewards</dt><dd>Mass close to <i>y</i>, measured by distance, not just density at y. Strictly proper (when the mean is finite).</dd>
+    <dt>Sensitive to</dt><dd>Location and spread. It grows linearly in the tails, so it's robust to a few outliers.</dd>
+    <dt>Bonus</dt><dd>It equals the absolute error for a point forecast, so you can put CRPS and MAE side by side. The first term is accuracy and the second rewards spread.</dd>
+    <dt>Pitfalls</dt><dd>It's scale-dependent: in mixed-scale data, large-valued series dominate. It's less sensitive than the log score to tail mistakes.</dd>
+    <dt>From draws</dt><dd><code>properscoring.crps_ensemble(y, draws.T)</code>, or the sorted-sample formula in <a href="#code">the code below</a>.</dd>
+    <dt>Info</dt><dd><math><mrow><mi>𝟙</mi><mo>{</mo><mo>·</mo><mo>}</mo></mrow></math> is the <b>indicator function</b>: 1 when the condition in the braces is true, 0 otherwise. So <math><mrow><mi>𝟙</mi><mo>{</mo><mi>x</mi><mo>≥</mo><mi>y</mi><mo>}</mo></mrow></math> is a step from 0 to 1 at <i>x</i> = <i>y</i>. It's the CDF of a "perfect" forecast that puts all its mass on the observed value. CRPS integrates the squared gap between your predictive CDF <i>F</i> and that step. In the second form, <i>X</i> and <i>X′</i> are independent draws from <i>F</i>, and 𝔼 is the expectation.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>Interval score &amp; WIS <span class="tag">lower is better</span></h3>
+  <div class="formula"><math display="block"><mrow><msub><mi>IS</mi><mi>α</mi></msub><mo>=</mo><mrow><mo>(</mo><mi>u</mi><mo>−</mo><mi>l</mi><mo>)</mo></mrow><mo>+</mo><mfrac><mn>2</mn><mi>α</mi></mfrac><msub><mrow><mo>(</mo><mi>l</mi><mo>−</mo><mi>y</mi><mo>)</mo></mrow><mo>+</mo></msub><mo>+</mo><mfrac><mn>2</mn><mi>α</mi></mfrac><msub><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mi>u</mi><mo>)</mo></mrow><mo>+</mo></msub></mrow></math><div class="formula-note">[<i>l</i>, <i>u</i>] is the central (1 − α) predictive interval</div></div>
+  <dl>
+    <dt>Rewards</dt><dd>A narrow (1−α) interval [l, u] that still contains <i>y</i>. Misses cost 2/α per unit of distance: 40 per unit for a 95% interval.</dd>
+    <dt>Why</dt><dd>It's the proper version of "coverage + width" in one number. It can't be gamed by widening.</dd>
+    <dt>WIS</dt><dd>A weighted sum over several levels plus the median's absolute error. It approximates CRPS when you only have quantiles (used in the COVID Forecast Hub).</dd>
+    <dt>Info</dt><dd><math><msub><mrow><mo>(</mo><mi>z</mi><mo>)</mo></mrow><mo>+</mo></msub></math> <math><mrow><mo>=</mo><mi>max</mi><mo>&#x2061;</mo><mspace width="0.17em"/><mrow><mo>(</mo><mi>z</mi><mo>,</mo><mn>0</mn><mo>)</mo></mrow></mrow></math> is the <b>positive part</b>: <i>z</i> if it's positive, otherwise 0. So <math><msub><mrow><mo>(</mo><mi>l</mi><mo>−</mo><mi>y</mi><mo>)</mo></mrow><mo>+</mo></msub></math> is how far <i>y</i> falls <i>below</i> the lower bound (0 if it doesn't), and <math><msub><mrow><mo>(</mo><mi>y</mi><mo>−</mo><mi>u</mi><mo>)</mo></mrow><mo>+</mo></msub></math> is how far it falls <i>above</i> the upper bound. At most one of them is nonzero, and both are 0 when <i>y</i> is inside the interval.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>MAE <span class="tag">lower is better</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>MAE</mi><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo>|</mo><mspace width="0.12em"/><msub><mi>ŷ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mspace width="0.08em"/><mo>|</mo></mrow></mrow></math><div class="formula-note">ŷ<sub>i</sub> = predictive median</div></div>
+  <dl>
+    <dt>Rewards</dt><dd>An accurate center. The median is the optimal point for absolute loss.</dd>
+    <dt>Blind to</dt><dd>Uncertainty. A model with absurd intervals gets the same MAE.</dd>
+    <dt>Pitfalls</dt><dd>Using the mean when the predictive is skewed gives a slightly worse MAE than the median. It's scale-dependent; use MASE or relative MAE across series.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>RMSE / MSE <span class="tag">lower is better</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>RMSE</mi><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msup><mrow><mo>(</mo><msub><mi>ŷ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math><div class="formula-note">ŷ<sub>i</sub> = predictive mean</div></div>
+  <dl>
+    <dt>Rewards</dt><dd>An accurate mean. The mean is the optimal point for squared loss.</dd>
+    <dt>Sensitive to</dt><dd>Outliers, through the square. RMSE² = bias² + variance of the errors.</dd>
+    <dt>Blind to</dt><dd>Predictive uncertainty, just like MAE.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>Bias <span class="tag">closer to 0 is better</span></h3>
+  <div class="formula"><math display="block"><mrow><mi>bias</mi><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo>(</mo><msub><mi>ŷ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></mrow></mrow></math></div>
+  <dl>
+    <dt>Rewards</dt><dd>No systematic over- or under-prediction.</dd>
+    <dt>Pitfalls</dt><dd><b>Check the sign convention</b>: some fields use y − ŷ. On this page positive means over-prediction. Errors cancel, so bias can be 0 while the model is badly wrong (see "Misses the curve"). Look at bias by subgroup or against covariates. Relative bias = bias / mean(y).</dd>
+  </dl></div>
+
+<div class="panel card"><h3>Coverage: cov50, cov80, cov95 <span class="tag">closer to nominal</span></h3>
+  <div class="formula"><math display="block"><mrow><msub><mi>cov</mi><mi>q</mi></msub><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>𝟙</mi><mrow><mo>{</mo><msub><mi>l</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>y</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>u</mi><mi>i</mi></msub><mo>}</mo></mrow></mrow></math><div class="formula-note">[<i>l<sub>i</sub></i>, <i>u<sub>i</sub></i>] is the central <i>q</i>% predictive interval for point <i>i</i></div></div>
+  <dl>
+    <dt>Reading</dt><dd>Below nominal means overconfident (too narrow, or shifted). Above nominal means underconfident (wasted width). Both are miscalibration.</dd>
+    <dt>Noise</dt><dd>Binomial SE ≈ <math><msqrt><mi>q</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>q</mi><mo stretchy="false">)</mo><mo>/</mo><mi>n</mi></msqrt></math>. At n = 100, cov95 has SE ≈ 0.022, so 0.92 is not alarming.</dd>
+    <dt>Pitfalls</dt><dd>It isn't a scoring rule: you can always reach 100% with wide enough intervals, so report it with the <b>mean width</b>. Two-sided coverage can hide one-sided failure: check that misses split roughly evenly above and below. Use several levels (50/80/95) because the tails behave differently from the core.</dd>
+    <dt>Info</dt><dd><math><mrow><mi>𝟙</mi><mo>{</mo><mo>·</mo><mo>}</mo></mrow></math> is the indicator function (1 if the condition holds, 0 otherwise). The sum counts the points that land inside their interval, and dividing by <i>n</i> turns the count into a share.</dd>
+  </dl></div>
+
+<div class="panel card"><h3>PIT histogram &amp; calibration curve <span class="tag">flat / on the diagonal</span></h3>
+  <div class="formula"><math display="block"><mrow><msub><mi>u</mi><mi>i</mi></msub><mo>=</mo><msub><mi>F</mi><mi>i</mi></msub><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></mrow><mo>∼</mo><mtext>Uniform</mtext><mrow><mo>(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>)</mo></mrow></mrow></math><div class="formula-note">if the model is calibrated</div></div>
+  <dl>
+    <dt>Shapes</dt><dd>∪ = too narrow. ∩ = too wide. Piled near 0 = y tends to fall low, so the model over-predicts (bias &gt; 0). Piled near 1 = the model under-predicts.</dd>
+    <dt>Bayesian</dt><dd>LOO-PIT (<code>az.plot_loo_pit</code>) avoids the optimism of in-sample PIT. For discrete y, use randomized PIT.</dd>
+    <dt>Limit</dt><dd>A flat PIT is necessary but not sufficient. The climatological forecast (the same marginal distribution for every point) is calibrated but useless, which is why you also need sharpness.</dd>
+    <dt>Info</dt><dd><math><msub><mi>F</mi><mi>i</mi></msub></math> is the predictive CDF for point <i>i</i>, so <math><msub><mi>u</mi><mi>i</mi></msub></math> is the share of predictive mass below the observed value. "∼" reads "is distributed as".</dd>
+  </dl></div>
+
+<div class="panel card"><h3>Sharpness (width) <span class="tag">narrower, if calibrated</span></h3>
+  <div class="formula"><math display="block"><mrow><msub><mover><mi>w</mi><mo stretchy="false">&#x203E;</mo></mover><mi>q</mi></msub><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo>(</mo><msub><mi>u</mi><mi>i</mi></msub><mo>−</mo><msub><mi>l</mi><mi>i</mi></msub><mo>)</mo></mrow></mrow></math><div class="formula-note">mean width of the central <i>q</i>% intervals (or report the mean predictive SD)</div></div>
+  <dl>
+    <dt>Reading</dt><dd>A property of the forecast alone, without y. It's only a virtue once calibration holds.</dd>
+    <dt>Tip</dt><dd>Compare against the width of the "climatology" (an unconditional) forecast to see how much information the model adds.</dd>
+  </dl></div>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 6</div>
+<h2 id="diagnose">Diagnosing from the metric pattern</h2>
+<p>No single metric tells you what's wrong, but the <i>pattern</i> across them usually does. You can reproduce every row with the presets in the playground.</p>
+<div class="panel tablewrap">
+<table>
+<thead><tr><th>Failure</th><th>Bias</th><th>MAE / RMSE</th><th>Coverage</th><th>PIT</th><th>Log score vs CRPS</th></tr></thead>
+<tbody>
+<tr><td><b>Overconfident</b> (σ too small)</td><td>≈ 0</td><td>unchanged</td><td>below nominal</td><td>∪-shaped</td><td>both worse; log score <i>much</i> worse</td></tr>
+<tr><td><b>Underconfident</b> (σ too large)</td><td>≈ 0</td><td>unchanged</td><td>above nominal</td><td>∩-shaped</td><td>both worse; CRPS penalizes width a bit more steadily</td></tr>
+<tr><td><b>Biased high</b></td><td>&gt; 0</td><td>worse</td><td>below nominal</td><td>piled near 0</td><td>both worse</td></tr>
+<tr><td><b>Missing structure</b></td><td>≈ 0 overall, but varies with x</td><td>worse</td><td>below, unless σ is inflated</td><td>roughly ∪; residuals vs x show a pattern</td><td>both worse; inflating σ helps log score most</td></tr>
+<tr><td><b>Heavy-tailed truth, Normal model</b></td><td>≈ 0</td><td>RMSE inflated by outliers</td><td>cov50/80 often <i>above</i> nominal, extremes beyond 95%</td><td>∩ center with spikes at 0 and 1</td><td>log score dominated by a few points; CRPS robust</td></tr>
+<tr><td><b>Calibrated but vague</b> (climatology)</td><td>≈ 0</td><td>poor</td><td>≈ nominal</td><td>flat</td><td>worse than a sharp calibrated model</td></tr>
+</tbody></table>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 7</div>
+<h2 id="code">Computing it from posterior draws (Python)</h2>
+<p>In practice you have <code>draws</code>, posterior predictive samples of shape <code>(S, N)</code>, and observations <code>y</code> of shape <code>(N,)</code>. For log score and ELPD you need pointwise log-likelihood draws <code>loglik</code>, also <code>(S, N)</code>, that is, <span class="math">log p(y<sub>i</sub> | θ<sub>s</sub>)</span>.</p>
+<pre><code>import numpy as np
+from scipy.special import logsumexp
+
+def point_metrics(draws, y):
+    mean, med = draws.mean(0), np.median(draws, 0)
+    return {"bias": (mean - y).mean(),            # + = over-prediction
+            "mae":  np.abs(med - y).mean(),       # median is optimal for |e|
+            "rmse": np.sqrt(((mean - y) ** 2).mean())}
+
+def coverage(draws, y, level):
+    lo, hi = np.quantile(draws, [(1 - level) / 2, (1 + level) / 2], axis=0)
+    return ((y &gt;= lo) &amp; (y &lt;= hi)).mean(), (hi - lo).mean()   # (cov, mean width)
+
+def interval_score(draws, y, level):
+    a = 1 - level
+    lo, hi = np.quantile(draws, [a / 2, 1 - a / 2], axis=0)
+    return ((hi - lo) + 2/a * np.clip(lo - y, 0, None) + 2/a * np.clip(y - hi, 0, None)).mean()
+
+def crps(draws, y):
+    """CRPS = E|X - y| - 0.5 E|X - X'|, with E|X - X'| from sorted draws in O(S log S)."""
+    S = draws.shape[0]
+    term1 = np.abs(draws - y).mean(0)
+    xs = np.sort(draws, axis=0)
+    w = (2 * np.arange(1, S + 1) - S - 1)[:, None]
+    term2 = 2 * (w * xs).sum(0) / S**2
+    return (term1 - 0.5 * term2).mean()
+
+def pit(draws, y):
+    return (draws &lt; y).mean(0)        # histogram should be flat
+
+def log_score(loglik):
+    """Pointwise log predictive density, log (1/S) sum_s p(y_i | theta_s).
+    On held-out data, its sum is an ELPD estimate. On training data, it's the optimistic lppd."""
+    S = loglik.shape[0]
+    lpd_i = logsumexp(loglik, axis=0) - np.log(S)
+    return lpd_i            # mean log score = -lpd_i.mean(); elpd = lpd_i.sum()
+
+def compare(lpd_a, lpd_b):
+    d = lpd_a - lpd_b
+    n = len(d)
+    return {"elpd_diff": d.sum(), "dse": np.sqrt(n * d.var(ddof=1))}
+</code></pre>
+<p>With ArviZ (models fit in PyMC, Stan, NumPyro… with a <code>log_likelihood</code> group):</p>
+<pre><code>import arviz as az
+
+loo_a = az.loo(idata_a, pointwise=True)     # elpd_loo, se, p_loo, pareto_k
+print(loo_a)                                 # warns if any pareto k &gt; 0.7
+cmp = az.compare({"A": idata_a, "B": idata_b})
+print(cmp[["elpd_loo", "se", "elpd_diff", "dse", "p_loo", "warning"]])
+az.plot_compare(cmp)                         # elpd ± se, with diff ± dse
+az.plot_loo_pit(idata_a, y="y")              # LOO-PIT calibration check
+</code></pre>
+<p class="small muted">Packages that compute these for you: <code>scoringrules</code> and <code>properscoring</code> (CRPS, log score, interval score, energy score for multivariate outcomes), and R's <code>loo</code> and <code>scoringRules</code>.</p>
+
+<!-- ============================================================ -->
+<div class="kicker">Part 8</div>
+<h2 id="quiz">Check yourself</h2>
+<div id="quizzes"></div>
+
+<footer>
+<h3>Further reading</h3>
+<ul class="small">
+  <li>Gneiting &amp; Raftery (2007). Strictly proper scoring rules, prediction, and estimation. <i>JASA</i>.</li>
+  <li>Gneiting, Balabdaoui &amp; Raftery (2007). Probabilistic forecasts, calibration and sharpness. <i>JRSS-B</i>.</li>
+  <li>Vehtari, Gelman &amp; Gabry (2017). Practical Bayesian model evaluation using leave-one-out cross-validation and WAIC. <i>Statistics and Computing</i>.</li>
+  <li>Sivula, Magnusson, Matamoros &amp; Vehtari (2022). Uncertainty in Bayesian leave-one-out cross-validation based model comparison.</li>
+  <li>Bracher, Ray, Gneiting &amp; Reich (2021). Evaluating epidemic forecasts in an interval format. <i>PLOS Comp Bio</i>.</li>
+  <li>Vehtari, A. Cross-validation FAQ (the source of the "|elpd_diff| &lt; 4" guidance).</li>
+</ul>
+<p>Everything on this page runs locally in your browser with no external libraries. All metrics use closed-form Normal predictive distributions, so the numbers are exact rather than Monte Carlo approximations.</p>
+</footer>
+</main>
+
+<script>
+"use strict";
+// ================================================================ math
+const SQRT2PI = Math.sqrt(2 * Math.PI), LOG2PI = Math.log(2 * Math.PI), SQRTPI = Math.sqrt(Math.PI);
+const phi = z => Math.exp(-0.5 * z * z) / SQRT2PI;
+function erf(x) { // Abramowitz-Stegun 7.1.26
+  const s = x < 0 ? -1 : 1; x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+function Phinv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p <= 1 - pl) { q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+const Z50 = Phinv(0.75), Z80 = Phinv(0.9), Z95 = Phinv(0.975);
+const logpN = (y, m, s) => { const z = (y - m) / s; return -0.5 * z * z - Math.log(s) - 0.5 * LOG2PI; };
+const crpsN = (y, m, s) => { const z = (y - m) / s; return s * (z * (2 * Phi(z) - 1) + 2 * phi(z) - 1 / SQRTPI); };
+function isN(y, m, s, level) {
+  const a = 1 - level, z = level === 0.95 ? Z95 : level === 0.8 ? Z80 : Phinv(1 - a / 2), l = m - z * s, u = m + z * s;
+  return (u - l) + (2 / a) * Math.max(0, l - y) + (2 / a) * Math.max(0, y - u);
+}
+const sum = a => { let s = 0; for (const v of a) s += v; return s; };
+const mean = a => sum(a) / a.length;
+const variance = a => { const m = mean(a); let s = 0; for (const v of a) s += (v - m) ** 2; return s / (a.length - 1); };
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function randn(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+const fmt = (v, d = 3) => !Number.isFinite(v) ? (v > 0 ? "∞" : "−∞") : v.toFixed(d).replace(/^-/, "−");
+const pct = v => (100 * v).toFixed(1) + "%";
+
+// ================================================================ svg charts
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function niceTicks(a, b, n) {
+  const span = b - a; if (span <= 0) return [a];
+  const raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), err = raw / mag;
+  const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag;
+  const out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const tickFmt = v => String(+v.toFixed(3)).replace(/^-/, "−");
+let clipId = 0;
+function chart(host, o) {
+  const w = o.w || 640, h = o.h || 300, m = Object.assign({ t: 12, r: 12, b: 34, l: 46 }, o.m || {});
+  host.innerHTML = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" }, host);
+  const X = v => m.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * (w - m.l - m.r);
+  const Y = v => h - m.b - (v - o.y[0]) / (o.y[1] - o.y[0]) * (h - m.t - m.b);
+  const id = "clip" + (clipId++);
+  el("rect", { x: m.l, y: m.t - 1, width: w - m.l - m.r, height: h - m.t - m.b + 2 }, el("clipPath", { id }, el("defs", {}, svg)));
+  const ax = el("g", {}, svg);
+  (o.yticks || niceTicks(o.y[0], o.y[1], o.ny || 4)).forEach(v => {
+    el("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), class: "grid" }, ax);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, ax).textContent = (o.yfmt || tickFmt)(v);
+  });
+  (o.xticks || niceTicks(o.x[0], o.x[1], o.nx || 6)).forEach(v => {
+    el("text", { x: X(v), y: h - m.b + 15, "text-anchor": "middle" }, ax).textContent = (o.xfmt || tickFmt)(v);
+  });
+  el("line", { x1: m.l, x2: w - m.r, y1: h - m.b, y2: h - m.b, class: "baseline" }, ax);
+  if (o.xlab) el("text", { x: (m.l + w - m.r) / 2, y: h - 3, "text-anchor": "middle", class: "lab" }, ax).textContent = o.xlab;
+  if (o.ylab) { const cy = (m.t + h - m.b) / 2; el("text", { x: 11, y: cy, "text-anchor": "middle", class: "lab", transform: `rotate(-90 11 ${cy})` }, ax).textContent = o.ylab; }
+  const g = el("g", { "clip-path": `url(#${id})` }, svg);
+  const P = pts => pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(2) + "," + Y(p[1]).toFixed(2)).join("");
+  return {
+    svg, g, X, Y, w, h, m,
+    line(pts, style, parent) { return el("path", { d: P(pts), style: "fill:none;stroke-linejoin:round;" + style }, parent || g); },
+    poly(pts, style) { return el("path", { d: P(pts) + "Z", style }, g); },
+    band(xs, lo, hi, style) { const pts = xs.map((x, i) => [x, hi[i]]).concat(xs.map((x, i) => [x, lo[i]]).reverse()); return el("path", { d: P(pts) + "Z", style }, g); },
+    vline(x, style) { return el("line", { x1: X(x), x2: X(x), y1: m.t, y2: h - m.b, style }, g); },
+    hline(y, style) { return el("line", { x1: m.l, x2: w - m.r, y1: Y(y), y2: Y(y), style }, g); },
+    dot(x, y, r, style, parent) { return el("circle", { cx: X(x), cy: Y(y), r, style }, parent || g); },
+    rect(x0, x1, y0, y1, style) { return el("rect", { x: X(x0), y: Y(y1), width: Math.max(0, X(x1) - X(x0)), height: Math.max(0, Y(y0) - Y(y1)), style }, g); },
+    text(x, y, s, attrs) { const t = el("text", Object.assign({ x: X(x), y: Y(y), class: "ann" }, attrs || {}), svg); t.textContent = s; return t; },
+  };
+}
+const linspace = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+
+// ================================================================ slider helper
+function addSlider(host, o) {
+  const w = document.createElement("div"); w.className = "ctl";
+  w.innerHTML = `<div class="ctl-top"><span>${o.label}</span><output></output></div><input type="range" min="${o.min}" max="${o.max}" step="${o.step}" aria-label="${o.label.replace(/<[^>]+>/g, "")}">`;
+  if (o.hint) { const h = document.createElement("div"); h.className = "small muted"; h.style.marginTop = "-2px"; h.innerHTML = o.hint; w.appendChild(h); }
+  const inp = w.querySelector("input"), out = w.querySelector("output"), f = o.fmt || (v => v);
+  const sync = () => { inp.value = o.get(); out.textContent = f(+o.get()); };
+  inp.addEventListener("input", () => { o.set(+inp.value); out.textContent = f(+inp.value); o.onChange(); });
+  host.appendChild(w); sync(); return sync;
+}
+
+// ================================================================ Part 1: one forecast
+const L = { sigma: 1, y: 1.2 };
+(function initOne() {
+  const host = document.getElementById("one-controls");
+  addSlider(host, { label: "Outcome <i>y</i>", min: -5, max: 5, step: 0.05, get: () => L.y, set: v => L.y = v, fmt: v => fmt(v, 2), onChange: renderOne });
+  addSlider(host, { label: "Predictive SD σ", min: 0.2, max: 3, step: 0.05, get: () => L.sigma, set: v => L.sigma = v, fmt: v => fmt(v, 2), onChange: renderOne, hint: "Predictive mean μ is fixed at 0" });
+})();
+function renderOne() {
+  const s = L.sigma, y = L.y, mu = 0, xs = linspace(-6, 6, 481);
+  // density
+  const pmax = phi(0) / s;
+  let c = chart(document.getElementById("one-pdf"), { w: 420, h: 250, x: [-6, 6], y: [0, pmax * 1.12], ny: 4 });
+  const pdf = x => phi((x - mu) / s) / s;
+  const shade = (z, op) => { const pts = xs.filter(x => Math.abs(x - mu) <= z * s).map(x => [x, pdf(x)]); if (pts.length) c.poly([[pts[0][0], 0], ...pts, [pts[pts.length - 1][0], 0]], `fill:var(--a);opacity:${op}`); };
+  shade(Z95, 0.13); shade(Z80, 0.17);
+  c.line(xs.map(x => [x, pdf(x)]), "stroke:var(--a);stroke-width:2.2");
+  c.vline(y, "stroke:var(--bad);stroke-width:2");
+  c.line([[y, 0], [y, pdf(y)]], "stroke:var(--bad);stroke-width:2");
+  c.dot(y, pdf(y), 5, "fill:var(--bad);stroke:var(--panel);stroke-width:2");
+  const lp = logpN(y, mu, s);
+  c.text(y > 1.5 ? -5.7 : 2.1, pmax * 1.0, `p(y) = ${fmt(pdf(y), 4)}`);
+  c.text(y > 1.5 ? -5.7 : 2.1, pmax * 0.88, `−log p(y) = ${fmt(-lp, 3)}`);
+  // cdf + crps area
+  c = chart(document.getElementById("one-cdf"), { w: 420, h: 250, x: [-6, 6], y: [0, 1], yticks: [0, 0.25, 0.5, 0.75, 1] });
+  const F = x => Phi((x - mu) / s);
+  const left = xs.filter(x => x <= y), right = xs.filter(x => x >= y);
+  if (left.length) c.poly([[-6, 0], ...left.map(x => [x, F(x)]), [y, F(y)], [y, 0]], "fill:var(--a);opacity:.28");
+  if (right.length) c.poly([[y, 1], [y, F(y)], ...right.map(x => [x, F(x)]), [6, 1]], "fill:var(--a);opacity:.28");
+  c.line(xs.map(x => [x, F(x)]), "stroke:var(--a);stroke-width:2.2");
+  c.line([[-6, 0], [y, 0], [y, 1], [6, 1]], "stroke:var(--bad);stroke-width:2");
+  const cr = crpsN(y, mu, s);
+  c.text(y > 0 ? -5.7 : 0.8, 0.86, `CRPS = ${fmt(cr, 3)}`);
+  // penalty curves
+  const ymin = Math.min(0, Math.log(s) + 0.5 * LOG2PI) - 0.3;
+  c = chart(document.getElementById("one-pen"), { w: 860, h: 250, x: [-6, 6], y: [ymin, 7], xlab: "where the outcome y lands", ny: 5 });
+  c.vline(mu, "stroke:var(--line);stroke-dasharray:3 3");
+  c.line(xs.map(x => [x, Math.abs(x - mu)]), "stroke:var(--truth);stroke-width:1.8;stroke-dasharray:5 4");
+  c.line(xs.map(x => [x, crpsN(x, mu, s)]), "stroke:var(--b);stroke-width:2.2");
+  c.line(xs.map(x => [x, -logpN(x, mu, s)]), "stroke:var(--a);stroke-width:2.2");
+  c.vline(y, "stroke:var(--bad);stroke-width:1.2;opacity:.6");
+  c.dot(y, Math.abs(y - mu), 4, "fill:var(--truth)"); c.dot(y, cr, 4.5, "fill:var(--b)"); c.dot(y, -lp, 4.5, "fill:var(--a)");
+  // stats
+  const z = (y - mu) / s, e = mu - y;
+  const in80 = Math.abs(z) <= Z80, in95 = Math.abs(z) <= Z95;
+  const stats = [
+    ["z = (y − μ)/σ", fmt(z, 2)], ["abs error", fmt(Math.abs(e), 3)], ["squared error", fmt(e * e, 3)],
+    ["log score", fmt(-lp, 3)], ["CRPS", fmt(cr, 3)], ["Dawid–Sebastiani", fmt(z * z + 2 * Math.log(s), 3)],
+    ["IS 80%", fmt(isN(y, mu, s, 0.8), 2)], ["IS 95%", fmt(isN(y, mu, s, 0.95), 2)], ["PIT = F(y)", fmt(F(y), 3)],
+    ["in 80% interval?", in80 ? '<span class="yes">yes</span>' : '<span class="no">no</span>'],
+    ["in 95% interval?", in95 ? '<span class="yes">yes</span>' : '<span class="no">no</span>'],
+  ];
+  document.getElementById("one-stats").innerHTML = stats.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+
+// ================================================================ Part 2: propriety
+const PR = { b: 0 };
+(function initProper() {
+  const host = document.getElementById("proper-controls");
+  const wrap = document.createElement("div"); wrap.style.flex = "1"; host.appendChild(wrap);
+  addSlider(wrap, { label: "Forecast bias b (truth is Normal(0, 1))", min: -2, max: 2, step: 0.05, get: () => PR.b, set: v => PR.b = v, fmt: v => fmt(v, 2), onChange: renderProper });
+})();
+const QY = linspace(-9, 9, 721), QW = (() => { const dx = QY[1] - QY[0]; return QY.map(y => phi(y) * dx); })();
+function expected(fn) { let s = 0; for (let i = 0; i < QY.length; i++) s += QW[i] * fn(QY[i]); return s; }
+function renderProper() {
+  const b = PR.b, ss = linspace(0.2, 3, 113);
+  const series = {
+    ls: ss.map(s => expected(y => -logpN(y, b, s))),
+    crps: ss.map(s => expected(y => crpsN(y, b, s))),
+    is: ss.map(s => expected(y => isN(y, b, s, 0.95))),
+    cov: ss.map(s => Phi(Z95 * s - b) - Phi(-Z95 * s - b)),
+  };
+  const best = {};
+  const draw = (key, hostId, isCov) => {
+    const v = series[key];
+    let lo = Math.min(...v), hi;
+    if (isCov) { lo = 0; hi = 1; }
+    else { hi = lo + Math.max(1e-6, (Math.max(v[0], v[v.length - 1]) - lo)) * 0.9 + 0.02; lo = lo - (hi - lo) * 0.06; }
+    const c = chart(document.getElementById(hostId), { w: 260, h: 190, m: { l: 40, r: 8, t: 10, b: 32 }, x: [0.2, 3], y: [lo, hi], xticks: [0.5, 1, 1.5, 2, 2.5, 3], ny: 3, xlab: "forecast SD s" });
+    c.vline(1, "stroke:var(--truth);stroke-dasharray:4 3");
+    if (isCov) c.hline(0.95, "stroke:var(--line);stroke-dasharray:2 3");
+    c.line(ss.map((s, i) => [s, v[i]]), `stroke:${isCov ? "var(--muted)" : "var(--a)"};stroke-width:2.2`);
+    if (!isCov) { const i = v.indexOf(Math.min(...v)); best[key] = ss[i]; c.dot(ss[i], v[i], 5, "fill:var(--bad);stroke:var(--panel);stroke-width:2"); }
+    else { c.dot(3, v[v.length - 1], 5, "fill:var(--bad);stroke:var(--panel);stroke-width:2"); }
+  };
+  draw("ls", "pr-ls"); draw("crps", "pr-crps"); draw("is", "pr-is"); draw("cov", "pr-cov", true);
+  document.getElementById("proper-read").innerHTML =
+    `Best forecast SD: log score <b>s = ${fmt(best.ls, 2)}</b> (theory √(1+b²) = ${fmt(Math.sqrt(1 + b * b), 2)}), ` +
+    `CRPS <b>s = ${fmt(best.crps, 2)}</b>, interval score <b>s = ${fmt(best.is, 2)}</b>. ` +
+    `Coverage is maximized at the widest forecast on the chart, which is the wrong answer.`;
+}
+
+// ================================================================ Part 3: playground
+const f = x => 2 + 1.5 * Math.sin(x) + 0.3 * x;
+const LIN = (() => { const N = 2001; let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let i = 0; i < N; i++) { const x = 10 * i / (N - 1), y = f(x); sx += x; sy += y; sxx += x * x; sxy += x * y; } const b = (N * sxy - sx * sy) / (N * sxx - sx * sx), a = (sy - b * sx) / N; return x => a + b * x; })();
+const RESVAR = (() => { const xs = linspace(0, 10, 2001); return mean(xs.map(x => (f(x) - LIN(x)) ** 2)); })();
+const SKM = Math.exp(0.75 ** 2 / 2), SKSD = Math.sqrt((Math.exp(0.75 ** 2) - 1) * Math.exp(0.75 ** 2));
+const S = { seed: 20261205, n: 100, noise: 0.8, tails: "normal", show: "A",
+  A: { bias: 0, spread: 0.55, miss: 0 }, B: { bias: 0, spread: 1, miss: 0 } };
+
+function genData(seed, n, noise, tails) {
+  const r = mulberry32(seed), pts = [];
+  for (let i = 0; i < n; i++) {
+    const x = 10 * r(), z0 = randn(r), z1 = randn(r), z2 = randn(r), z3 = randn(r);
+    let e;
+    if (tails === "t3") e = z0 / Math.sqrt((z1 * z1 + z2 * z2 + z3 * z3) / 3) / Math.sqrt(3); // unit variance t3
+    else if (tails === "skew") e = (Math.exp(0.75 * z0) - SKM) / SKSD;                         // unit variance, right skew
+    else e = z0;
+    pts.push([x, f(x) + noise * e]);
+  }
+  pts.sort((a, b) => a[0] - b[0]);
+  return { x: pts.map(p => p[0]), y: pts.map(p => p[1]) };
+}
+const predict = (p, d) => ({ mu: d.x.map(x => (1 - p.miss) * f(x) + p.miss * LIN(x) + p.bias), s: p.spread * S.noise });
+const CAL = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99], CALZ = CAL.map(q => Phinv(0.5 + q / 2));
+function evaluate(d, pr) {
+  const n = d.y.length, s = pr.s, lp = new Array(n), pit = new Array(n), hits = CAL.map(() => 0);
+  let sb = 0, sa = 0, ss = 0, sc = 0, si = 0, c50 = 0, c80 = 0, c95 = 0;
+  for (let i = 0; i < n; i++) {
+    const y = d.y[i], m = pr.mu[i], e = m - y, az = Math.abs(e) / s;
+    sb += e; sa += Math.abs(e); ss += e * e;
+    lp[i] = logpN(y, m, s); sc += crpsN(y, m, s); si += isN(y, m, s, 0.95); pit[i] = Phi((y - m) / s);
+    if (az <= Z50) c50++; if (az <= Z80) c80++; if (az <= Z95) c95++;
+    for (let j = 0; j < CAL.length; j++) if (az <= CALZ[j]) hits[j]++;
+  }
+  const elpd = sum(lp);
+  return { n, lp, pit, bias: sb / n, mae: sa / n, rmse: Math.sqrt(ss / n), ls: -elpd / n, elpd, se: Math.sqrt(n * variance(lp)),
+    crps: sc / n, is95: si / n, cov50: c50 / n, cov80: c80 / n, cov95: c95 / n, w80: 2 * Z80 * s, w95: 2 * Z95 * s, cal: hits.map(h => h / n) };
+}
+function diffStats(lpA, lpB) {
+  const d = lpA.map((v, i) => v - lpB[i]), n = d.length, v = n > 1 ? variance(d) : 0;
+  return { d, diff: sum(d), dse: Math.sqrt(n * v) };
+}
+
+const PRESETS = {
+  "Calibrated": () => ({ bias: 0, spread: 1, miss: 0 }),
+  "Overconfident": () => ({ bias: 0, spread: 0.5, miss: 0 }),
+  "Underconfident": () => ({ bias: 0, spread: 2, miss: 0 }),
+  "Biased high": () => ({ bias: 0.8, spread: 1, miss: 0 }),
+  "Misses the curve": () => ({ bias: 0, spread: 1, miss: 1 }),
+  "Misses the curve, honest SD": () => ({ bias: 0, spread: +Math.min(3, Math.sqrt(1 + RESVAR / (S.noise * S.noise))).toFixed(2), miss: 1 }),
+};
+const syncers = [];
+(function initPlayground() {
+  const dh = document.getElementById("ctl-data");
+  syncers.push(addSlider(dh, { label: "Noise SD", min: 0.2, max: 2, step: 0.05, get: () => S.noise, set: v => S.noise = v, fmt: v => fmt(v, 2), onChange: schedule }));
+  const tw = document.createElement("div"); tw.className = "ctl";
+  tw.innerHTML = `<div class="ctl-top"><span>Noise shape</span></div><select id="tails" style="width:100%"><option value="normal">Normal</option><option value="t3">Heavy tails (Student-t, 3 df)</option><option value="skew">Right-skewed (lognormal)</option></select>`;
+  dh.appendChild(tw);
+  tw.querySelector("select").addEventListener("change", e => { S.tails = e.target.value; schedule(); });
+  syncers.push(addSlider(dh, { label: "Test points n", min: 10, max: 1000, step: 10, get: () => S.n, set: v => S.n = v, onChange: schedule }));
+  const rb = document.createElement("div"); rb.className = "row";
+  rb.innerHTML = `<button id="redraw">↻ Redraw test data</button>`;
+  dh.appendChild(rb);
+  rb.querySelector("button").addEventListener("click", () => { S.seed = Math.floor(Math.random() * 2 ** 31); schedule(); });
+
+  for (const k of ["A", "B"]) {
+    const h = document.getElementById("ctl-" + k.toLowerCase());
+    const pw = document.createElement("div"); pw.className = "ctl";
+    pw.innerHTML = `<select class="preset" data-model="${k}" style="width:100%" aria-label="Preset for model ${k}"><option value="">Preset…</option>${Object.keys(PRESETS).map(p => `<option>${p}</option>`).join("")}</select>`;
+    h.appendChild(pw);
+    pw.querySelector("select").addEventListener("change", e => { if (!e.target.value) return; S[k] = PRESETS[e.target.value](); syncers.forEach(f => f()); schedule(); });
+    syncers.push(addSlider(h, { label: "Bias (shift of the mean)", min: -2, max: 2, step: 0.05, get: () => S[k].bias, set: v => S[k].bias = v, fmt: v => fmt(v, 2), onChange: schedule }));
+    syncers.push(addSlider(h, { label: "Spread (× true noise SD)", min: 0.25, max: 3, step: 0.05, get: () => S[k].spread, set: v => S[k].spread = v, fmt: v => fmt(v, 2) + "×", onChange: schedule }));
+    syncers.push(addSlider(h, { label: "Structure missed", min: 0, max: 1, step: 0.05, get: () => S[k].miss, set: v => S[k].miss = v, fmt: v => fmt(v, 2), onChange: schedule, hint: "0 = follows the curve, 1 = straight line" }));
+  }
+  document.querySelectorAll("#show-seg button").forEach(b => b.addEventListener("click", () => { S.show = b.dataset.v; schedule(); }));
+})();
+
+let pending = false;
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; renderPlayground(); }); }
+
+// Name of the preset whose settings equal the model's current settings, or "" if none does.
+function matchingPreset(p) {
+  const same = (a, b) => Math.abs(a - b) < 1e-6;
+  for (const [name, make] of Object.entries(PRESETS)) {
+    const q = make();
+    if (same(p.bias, q.bias) && same(p.spread, q.spread) && same(p.miss, q.miss)) return name;
+  }
+  return "";
+}
+
+function renderPlayground() {
+  const d = genData(S.seed, S.n, S.noise, S.tails);
+  const pA = predict(S.A, d), pB = predict(S.B, d), eA = evaluate(d, pA), eB = evaluate(d, pB);
+  document.querySelectorAll("#show-seg button").forEach(b => b.classList.toggle("on", b.dataset.v === S.show));
+  document.querySelectorAll("select.preset").forEach(sel => sel.value = matchingPreset(S[sel.dataset.model]));
+  const col = S.show === "A" ? "var(--a)" : "var(--b)";
+  document.getElementById("lg-mean").style.setProperty("--c", col);
+  document.getElementById("lg-band").style.setProperty("--c", col);
+  drawData(d, S.show === "A" ? pA : pB, S.show === "A" ? S.A : S.B, col);
+  drawPIT("pg-pit-a", eA.pit, "var(--a)");
+  drawPIT("pg-pit-b", eB.pit, "var(--b)");
+  drawCal(eA, eB);
+  drawScoreboard(eA, eB);
+  if (typeof Tooltip !== "undefined") Tooltip.refresh();
+  const ds = diffStats(eA.lp, eB.lp);
+  drawCompare(eA, eB, ds);
+  drawPointwise(d, ds);
+  drawReplicates(ds);
+}
+
+function drawData(d, pr, p, col) {
+  const xs = linspace(0, 10, 201), mu = xs.map(x => (1 - p.miss) * f(x) + p.miss * LIN(x) + p.bias);
+  const all = d.y.concat(mu.map(m => m + Z95 * pr.s), mu.map(m => m - Z95 * pr.s));
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+  const c = chart(document.getElementById("pg-data"), { w: 760, h: 300, x: [0, 10], y: [lo, hi], xlab: "x" });
+  c.band(xs, mu.map(m => m - Z95 * pr.s), mu.map(m => m + Z95 * pr.s), `fill:${col};opacity:.12`);
+  c.band(xs, mu.map(m => m - Z80 * pr.s), mu.map(m => m + Z80 * pr.s), `fill:${col};opacity:.16`);
+  c.line(xs.map(x => [x, f(x)]), "stroke:var(--truth);stroke-width:1.5;stroke-dasharray:5 4");
+  c.line(xs.map((x, i) => [x, mu[i]]), `stroke:${col};stroke-width:2.2`);
+  const r = d.y.length > 300 ? 2 : 3;
+  d.y.forEach((y, i) => {
+    const az = Math.abs(y - pr.mu[i]) / pr.s;
+    const fill = az > Z95 ? "var(--bad)" : az > Z80 ? "var(--warn)" : "var(--muted)";
+    c.dot(d.x[i], y, az > Z80 ? r + 0.6 : r, `fill:${fill};opacity:${az > Z80 ? 0.95 : 0.55}`);
+  });
+}
+function drawPIT(id, pit, col) {
+  const B = 10, counts = new Array(B).fill(0); pit.forEach(u => counts[Math.min(B - 1, Math.floor(u * B))]++);
+  const dens = counts.map(c => c / (pit.length / B)), top = Math.max(2, Math.ceil(Math.max(...dens) * 2) / 2);
+  const c = chart(document.getElementById(id), { w: 300, h: 190, m: { l: 34, r: 8, t: 8, b: 32 }, x: [0, 1], y: [0, top], xticks: [0, 0.5, 1], ny: 3, xlab: "PIT value F(y)" });
+  dens.forEach((v, i) => c.rect(i / B + 0.006, (i + 1) / B - 0.006, 0, v, `fill:${col};opacity:.75`));
+  c.hline(1, "stroke:var(--ink);stroke-dasharray:4 3;opacity:.6");
+}
+function drawCal(eA, eB) {
+  const c = chart(document.getElementById("pg-cal"), { w: 300, h: 190, m: { l: 34, r: 8, t: 8, b: 32 }, x: [0, 1], y: [0, 1], xticks: [0, 0.5, 0.8, 0.95], yticks: [0, 0.5, 1], xlab: "nominal coverage" });
+  [0.5, 0.8, 0.95].forEach(q => c.vline(q, "stroke:var(--line)"));
+  c.line([[0, 0], [1, 1]], "stroke:var(--ink);stroke-dasharray:4 3;opacity:.5");
+  for (const [e, col] of [[eA, "var(--a)"], [eB, "var(--b)"]]) {
+    const pts = [[0, 0]].concat(CAL.map((q, i) => [q, e.cal[i]]));
+    c.line(pts, `stroke:${col};stroke-width:2`);
+    CAL.forEach((q, i) => c.dot(q, e.cal[i], 2.6, `fill:${col}`));
+  }
+}
+
+const ROWS = [
+  { k: "bias", name: "Bias", full: "Bias", tip: "mean(ŷ − y). Positive means over-prediction", better: "→ 0", cmp: (a, b) => Math.abs(a) - Math.abs(b) },
+  { k: "mae", name: "MAE", full: "MAE: Mean Absolute Error", tip: "mean |ŷ − y|, using the predictive median (equal to the mean for these symmetric predictives)", better: "lower", cmp: (a, b) => a - b },
+  { k: "rmse", name: "RMSE", full: "RMSE: Root Mean Squared Error", tip: "Root mean squared error of the predictive mean", better: "lower", cmp: (a, b) => a - b },
+  { k: "ls", name: "Log score", full: "Log score", tip: "Mean of −log p(yᵢ) over test points", better: "lower", cmp: (a, b) => a - b },
+  { k: "elpd", name: "ELPD", full: "ELPD: Expected Log Pointwise predictive Density", tip: "Sum of log p(yᵢ) over test data. ± is its standard error √(n·Var(log p(yᵢ)))", better: "higher", cmp: (a, b) => b - a, d: 1, se: true },
+  { k: "crps", name: "CRPS", full: "CRPS: Continuous Ranked Probability Score", tip: "Mean CRPS. Same units as y, and equal to MAE for a point forecast, so compare the two directly", better: "lower", cmp: (a, b) => a - b },
+  { k: "is95", name: "Interval score 95%", full: "Interval score (95%)", tip: "Interval width + (2/α) × distance by which y falls outside. For 95%, α = 0.05, so a miss costs 40 per unit of distance", better: "lower", cmp: (a, b) => a - b },
+  { k: "cov50", name: "cov50", nominal: 0.5, better: "→ 50%", cmp: (a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5), p: true },
+  { k: "cov80", name: "cov80", nominal: 0.8, better: "→ 80%", cmp: (a, b) => Math.abs(a - 0.8) - Math.abs(b - 0.8), p: true },
+  { k: "cov95", name: "cov95", nominal: 0.95, better: "→ 95%", cmp: (a, b) => Math.abs(a - 0.95) - Math.abs(b - 0.95), p: true },
+  { k: "w80", name: "Width of 80% interval", full: "Sharpness", tip: "Mean width of the central 80% predictive interval. Narrower is better only if coverage is on target", better: "narrow if calibrated" },
+  { k: "w95", name: "Width of 95% interval", full: "Sharpness", tip: "Mean width of the central 95% predictive interval. Narrower is better only if coverage is on target", better: "narrow if calibrated" },
+];
+function drawScoreboard(eA, eB) {
+  const n = eA.n;
+  let h = `<thead><tr><th>Metric</th><th>Better</th><th class="num"><span class="ca">Model A</span></th><th class="num"><span class="cb">Model B</span></th><th>Winner</th></tr></thead><tbody>`;
+  for (const r of ROWS) {
+    const a = eA[r.k], b = eB[r.k];
+    const show = v => r.p ? pct(v) : fmt(v, r.d ?? 3);
+    let win = "";
+    if (r.cmp) {
+      const c = r.cmp(a, b), tol = 1e-9 * (1 + Math.abs(a) + Math.abs(b));
+      win = Math.abs(c) <= tol ? '<span class="chip tie">tie</span>' : c < 0 ? '<span class="chip a">A</span>' : '<span class="chip b">B</span>';
+    }
+    let extraA = "", extraB = "";
+    if (r.se) { extraA = ` <span class="muted small">± ${fmt(eA.se, 1)}</span>`; extraB = ` <span class="muted small">± ${fmt(eB.se, 1)}</span>`; }
+    const tip = r.tip || (r.p ? `Share of test points inside the central ${100 * r.nominal}% predictive interval` : "");
+    const full = r.full || (r.p ? `Coverage: ${r.name}` : r.name);
+    let name = tip ? `<b class="has-tip" tabindex="0" data-tip-title="${full}" data-tip="${tip}">${r.name}</b>` : `<b>${r.name}</b>`;
+    if (r.p) name += ` <span class="small muted has-tip" tabindex="0" data-tip-title="Standard error of coverage" data-tip="Binomial standard error √(p(1−p)/n) at the nominal level p = ${r.nominal}, n = ${n}. Coverage within about ±2 SE of nominal is consistent with calibration.">± ${pct(Math.sqrt(r.nominal * (1 - r.nominal) / n))}</span>`;
+    h += `<tr><td>${name}</td><td class="small muted">${r.better}</td><td class="num">${show(a)}${extraA}</td><td class="num">${show(b)}${extraB}</td><td>${win}</td></tr>`;
+  }
+  document.getElementById("scoreboard").innerHTML = h + "</tbody>";
+}
+function drawCompare(eA, eB, ds) {
+  const aBest = eA.elpd >= eB.elpd;
+  const rows = aBest ? [["A", eA, 0, 0], ["B", eB, ds.diff, ds.dse]] : [["B", eB, 0, 0], ["A", eA, -ds.diff, ds.dse]];
+  let h = `<thead><tr><th>model</th><th class="num">rank</th><th class="num">elpd</th><th class="num">se</th><th class="num">elpd_diff</th><th class="num">dse</th><th class="num">diff / dse</th></tr></thead><tbody>`;
+  rows.forEach(([name, e, diff, dse], i) => {
+    h += `<tr><td><span class="chip ${name.toLowerCase()}">${name}</span></td><td class="num">${i}</td><td class="num">${fmt(e.elpd, 1)}</td><td class="num">${fmt(e.se, 1)}</td><td class="num">${fmt(diff, 1)}</td><td class="num">${fmt(dse, 1)}</td><td class="num">${i ? (dse > 0 ? fmt(diff / dse, 1) : "–") : ""}</td></tr>`;
+  });
+  document.getElementById("compare").innerHTML = h + `</tbody>`;
+  const D = Math.abs(ds.diff), ratio = ds.dse > 0 ? D / ds.dse : Infinity, best = aBest ? "A" : "B", worse = aBest ? "B" : "A";
+  const naive = Math.sqrt(eA.se ** 2 + eB.se ** 2);
+  let v;
+  if (D < 4) v = `<b>|elpd_diff| = ${fmt(D, 1)} &lt; 4</b>: practically no difference in predictive performance. Don't choose between A and B on ELPD alone.`;
+  else if (ratio >= 2) v = `<b>${best} is ahead by ${fmt(D, 1)}</b>, which is ${fmt(ratio, 1)} × dse: fairly clear evidence that ${best} predicts new data better than ${worse}.`;
+  else v = `<b>${best} is ahead by ${fmt(D, 1)}</b>, but that's only ${fmt(ratio, 1)} × dse. The ranking is uncertain, so collect more data or treat the models as comparable.`;
+  v += ` <span class="muted">dse = ${fmt(ds.dse, 1)}, compared with the naive √(se<sub>A</sub>² + se<sub>B</sub>²) = ${fmt(naive, 1)}. Pairing points removes their shared difficulty.</span>`;
+  document.getElementById("compare-verdict").innerHTML = v;
+}
+function drawPointwise(d, ds) {
+  const m = Math.max(0.5, ...ds.d.map(Math.abs)) * 1.08;
+  const c = chart(document.getElementById("elpd-pw"), { w: 440, h: 240, x: [0, 10], y: [-m, m], xlab: "x", ylab: "dᵢ (nats)", ny: 4 });
+  c.hline(0, "stroke:var(--ink);opacity:.5");
+  const r = d.x.length > 300 ? 1.8 : 2.8;
+  ds.d.forEach((v, i) => c.dot(d.x[i], v, r, `fill:${v >= 0 ? "var(--a)" : "var(--b)"};opacity:.75`));
+  c.text(0.2, m * 0.82, `elpd_diff (A − B) = ${fmt(ds.diff, 1)}   dse = ${fmt(ds.dse, 1)}`, { style: "font-size:11.5px" });
+}
+function drawReplicates(ds) {
+  const R = 200, diffs = [], dses = [];
+  for (let r = 0; r < R; r++) {
+    const d = genData((S.seed + 7919 * (r + 1)) >>> 0, S.n, S.noise, S.tails);
+    const pA = predict(S.A, d), pB = predict(S.B, d);
+    const la = d.y.map((y, i) => logpN(y, pA.mu[i], pA.s)), lb = d.y.map((y, i) => logpN(y, pB.mu[i], pB.s));
+    const st = diffStats(la, lb); diffs.push(st.diff); dses.push(st.dse);
+  }
+  const sd = Math.sqrt(variance(diffs)), mdse = mean(dses), mu = mean(diffs);
+  let lo = Math.min(...diffs, ds.diff, 0), hi = Math.max(...diffs, ds.diff, 0);
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+  const B = 30, w = (hi - lo) / B, counts = new Array(B).fill(0);
+  diffs.forEach(v => counts[Math.min(B - 1, Math.max(0, Math.floor((v - lo) / w)))]++);
+  const c = chart(document.getElementById("elpd-rep"), { w: 440, h: 240, x: [lo, hi], y: [0, Math.max(...counts) * 1.15], xlab: "elpd_diff (A − B) across test sets", ny: 3 });
+  c.rect(ds.diff - 2 * ds.dse, ds.diff + 2 * ds.dse, 0, Math.max(...counts) * 1.15, "fill:var(--bad);opacity:.08");
+  counts.forEach((v, i) => c.rect(lo + i * w + w * 0.06, lo + (i + 1) * w - w * 0.06, 0, v, "fill:var(--muted);opacity:.6"));
+  c.vline(0, "stroke:var(--ink);stroke-dasharray:4 3;opacity:.6");
+  c.vline(ds.diff, "stroke:var(--bad);stroke-width:2");
+  const frac = diffs.filter(v => Math.sign(v) === Math.sign(ds.diff) && v !== 0).length / R;
+  document.getElementById("elpd-rep-read").innerHTML =
+    `The <span style="color:var(--bad);font-weight:600">red line</span> is the current test set's elpd_diff, and the shaded band is ± 2 dse. ` +
+    `Across 200 sets, the SD of elpd_diff is <b>${fmt(sd, 2)}</b> and the average dse is <b>${fmt(mdse, 2)}</b>` +
+    `${sd > 0 ? ` (ratio ${fmt(mdse / sd, 2)})` : ""}. The same model wins in <b>${(100 * frac).toFixed(0)}%</b> of sets. ` +
+    `Try n = 20 with heavy tails: dse tends to <i>under</i>estimate the true spread.`;
+}
+
+// ================================================================ tooltips
+const TIPS = {
+  MAE:  ["MAE: Mean Absolute Error", "Average of |ŷ − y|, using the predictive median as ŷ. Same units as y."],
+  RMSE: ["RMSE: Root Mean Squared Error", "Square root of the average (ŷ − y)², using the predictive mean as ŷ. Same units as y; outliers weigh heavily."],
+  cov:  ["cov: Coverage", "covQ is the share of observations inside the central Q% predictive interval (cov80 = 80% interval). A calibrated model hits Q%."],
+  PIT:  ["PIT: Probability Integral Transform", "F(y), the predictive CDF evaluated at the observed y. Uniform on [0, 1] when the model is calibrated."],
+  ELPD: ["ELPD: Expected Log Pointwise predictive Density", "Sum of log p(ỹᵢ) over data the model hasn't seen, estimated by LOO-CV, K-fold CV or a test set. Higher is better."],
+  se:   ["se: Standard Error", "Standard error of one model's ELPD estimate: √(n · Var(elpdᵢ))."],
+  dse:  ["dse: standard error of the ELPD Difference", "√(n · Var(elpd_A,i − elpd_B,i)). Tells you whether elpd_diff between two models is meaningful. R's loo calls it se_diff."],
+  CRPS: ["CRPS: Continuous Ranked Probability Score", "∫ (F(x) − 𝟙{x ≥ y})² dx. A probabilistic generalization of absolute error, in the same units as y. Lower is better."],
+};
+const Tooltip = (() => {
+  const tt = document.createElement("div"); tt.className = "tt"; tt.id = "tt"; tt.setAttribute("role", "tooltip");
+  document.body.appendChild(tt);
+  document.querySelectorAll("[data-tip-key]").forEach(e => {
+    const [t, b] = TIPS[e.dataset.tipKey];
+    e.classList.add("has-tip"); e.tabIndex = 0; e.dataset.tipTitle = t; e.dataset.tip = b;
+  });
+  let anchor = null;
+  const navBottom = () => document.querySelector("nav").getBoundingClientRect().bottom;
+  function place() {
+    const r = anchor.getBoundingClientRect(), w = tt.offsetWidth, h = tt.offsetHeight, gap = 9, vw = document.documentElement.clientWidth;
+    let top = r.top - h - gap, below = false;
+    if (top < navBottom() + 4) { top = r.bottom + gap; below = true; }
+    const cx = r.left + r.width / 2, left = Math.max(8, Math.min(vw - w - 8, cx - w / 2));
+    tt.style.left = left + "px"; tt.style.top = top + "px";
+    tt.style.setProperty("--ax", Math.max(12, Math.min(w - 12, cx - left)) + "px");
+    tt.classList.toggle("below", below);
+  }
+  function show(a) {
+    if (anchor) anchor.removeAttribute("aria-describedby");
+    anchor = a;
+    const t = a.dataset.tipTitle, b = a.dataset.tip;
+    tt.innerHTML = (t ? `<div class="tt-title">${t}</div>` : "") + (b ? `<div>${b}</div>` : "");
+    a.setAttribute("aria-describedby", "tt");
+    place(); tt.classList.add("on");
+  }
+  function hide() { if (anchor) anchor.removeAttribute("aria-describedby"); anchor = null; tt.classList.remove("on"); }
+  const target = e => e.target instanceof Element ? e.target.closest(".has-tip[data-tip]") : null;
+  document.addEventListener("mouseover", e => { const a = target(e); if (a && a !== anchor) show(a); });
+  document.addEventListener("mouseout", e => { if (anchor && target(e) === anchor && !anchor.contains(e.relatedTarget)) hide(); });
+  document.addEventListener("focusin", e => { const a = target(e); if (a) show(a); });
+  document.addEventListener("focusout", e => { if (target(e) === anchor) hide(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+  window.addEventListener("scroll", () => { if (anchor) place(); }, { passive: true });
+  window.addEventListener("resize", () => { if (anchor) place(); });
+  // the scoreboard re-renders; drop a tooltip whose anchor was replaced
+  return { refresh() { if (anchor && !anchor.isConnected) hide(); } };
+})();
+
+// ================================================================ Part 8: quiz
+
+const QUIZ = [
+  { q: "Model A has cov95 = 0.99 with mean 95% width 6.1. Model B has cov95 = 0.93 with width 3.8. n = 200. Which is better calibrated at the 95% level?",
+    o: ["A, because higher coverage is safer", "B", "You can't tell from coverage"], a: 1,
+    e: "At n = 200, the binomial SE of cov95 is √(0.95·0.05/200) ≈ 0.015. B's 0.93 is about 1.3 SE below nominal, which is consistent with good calibration. A's 0.99 is about 2.6 SE <i>above</i> nominal, so A is underconfident and pays for it with intervals 60% wider. Over-coverage is miscalibration too." },
+  { q: "Two models have identical posterior predictive means but different predictive SDs. Which metrics can tell them apart?",
+    o: ["MAE and RMSE", "Bias", "Log score, CRPS, coverage, interval score", "None of them"], a: 2,
+    e: "Bias, MAE and RMSE only use a point summary (mean or median), which is the same for both models. You can check this in the playground by moving only the spread slider." },
+  { q: "az.compare reports elpd_diff = 3.1 and dse = 1.2 for the second-ranked model. What should you conclude?",
+    o: ["A clear win: 2.6 dse", "The difference is small, so treat the models as similar", "The second-ranked model is actually better"], a: 1,
+    e: "When |elpd_diff| &lt; 4 the models have very similar predictive performance, and the normal approximation behind dse isn't reliable (Sivula et al. 2022). Don't read diff/dse as a z-test in this range." },
+  { q: "Your (LOO-)PIT histogram is ∪-shaped, with spikes near 0 and 1. The model is…",
+    o: ["Overconfident: intervals too narrow", "Underconfident: intervals too wide", "Biased high"], a: 0,
+    e: "Too many observations fall in the extreme tails of their own predictive distributions, which means the distributions are too narrow. A ∩-shape means too wide, and a one-sided pile means bias." },
+  { q: "PIT values pile up near 0: observations usually land in the lower tail of their predictive distribution. The model…",
+    o: ["Under-predicts (bias < 0)", "Over-predicts (bias > 0)", "Is overconfident but unbiased"], a: 1,
+    e: "F(y) close to 0 means y is below most of the predictive mass, so the model predicted too high. Set Model A to 'Biased high' in the playground to see it." },
+  { q: "Model A beats B on CRPS but loses badly on log score. What's the most likely story?",
+    o: ["A is biased", "A gives near-zero density to a few observations (confident misses)", "The log score is broken"], a: 1,
+    e: "The log score punishes tail misses without limit, while CRPS grows only linearly with distance. A mostly sharp model with a few confident misses can win on CRPS and lose on log score. Look at the pointwise elpd differences to find those points." },
+  { q: "You change the units of y from metres to centimetres. What happens to the metrics?",
+    o: ["Nothing changes", "CRPS, MAE, RMSE and bias scale ×100; each log score rises by log 100 ≈ 4.6; coverage and elpd_diff are unchanged", "Everything scales ×100"], a: 1,
+    e: "Densities in cm are 1/100 of densities in m, so −log p increases by log(100) at every point. Every model shifts by the same amount, so ELPD <i>differences</i> are unchanged. That's also why you can't compare log scores across datasets with different units." },
+];
+(function initQuiz() {
+  const host = document.getElementById("quizzes");
+  QUIZ.forEach((item, qi) => {
+    const box = document.createElement("div"); box.className = "panel quiz";
+    box.innerHTML = `<div class="q">${qi + 1}. ${item.q}</div><div class="opts">${item.o.map((o, i) => `<button data-i="${i}">${o}</button>`).join("")}</div><div class="expl"></div>`;
+    box.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => {
+      const i = +btn.dataset.i;
+      box.querySelectorAll("button").forEach(b => b.classList.remove("right", "wrong"));
+      box.querySelectorAll("button")[item.a].classList.add("right");
+      if (i !== item.a) btn.classList.add("wrong");
+      box.classList.add("done");
+      box.querySelector(".expl").innerHTML = (i === item.a ? "<b class='yes'>Correct.</b> " : "<b class='no'>Not quite.</b> ") + item.e;
+    }));
+    host.appendChild(box);
+  });
+})();
+
+renderOne();
+renderProper();
+renderPlayground();
+</script>
+</body>
+</html>
