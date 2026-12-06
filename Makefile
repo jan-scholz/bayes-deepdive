@@ -1,15 +1,15 @@
 .PHONY: install run test clean clean-all
 
 install:
-	@echo "Nothing to install: index.html is self-contained"
+	uv sync
 
 run:
-	open index.html
+	open index.html compute.html
 
 test:
-	@echo "No tests"
+	uv run pytest -q
 
 clean:
-	@true
+	rm -rf .pytest_cache tests/__pycache__ .venv
 
 clean-all: clean

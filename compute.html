@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Computing the Part 1 numbers in Python</title>
+<style>
+:root{
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1f24; --muted:#5f6571; --line:#e4e1da; --soft:#f3f1eb;
+  --a:#2f6bd8; --b:#d0691a; --truth:#7a808b; --good:#1d8549; --bad:#c43d12; --warn:#b98207;
+  --code:#f4f2ec; --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04);
+  --tk-k:#a1326e; --tk-s:#1d7a46; --tk-n:#b25c00; --tk-c:#868b94; --tk-f:#2f6bd8; --tk-b:#7a4fd0;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#131519; --panel:#1b1e23; --ink:#e7e5e0; --muted:#9ba1ac; --line:#2d3139; --soft:#22252b;
+    --a:#6f9dff; --b:#ff9a4d; --truth:#9ba1ac; --good:#4ec27f; --bad:#ff7448; --warn:#e8b84a; --code:#20232a;
+    --shadow:none;
+    --tk-k:#ff7ab6; --tk-s:#6fd39a; --tk-n:#ffb26b; --tk-c:#7f8692; --tk-f:#8fb3ff; --tk-b:#c3a6ff; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .inner{max-width:1120px;margin:0 auto;padding:8px 20px;display:flex;gap:4px 16px;flex-wrap:wrap;font-size:14px}
+main a{color:var(--a)}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--ink)}
+h1{font-size:36px;line-height:1.15;margin:44px 0 8px;letter-spacing:-.01em}
+h2{font-size:24px;margin:52px 0 6px;letter-spacing:-.01em;scroll-margin-top:56px}
+h2:first-child{margin-top:0}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:8px 0 12px;max-width:76ch}
+.lede{font-size:18px;color:var(--muted);max-width:70ch}
+.kicker{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:52px}
+.kicker + h2{margin-top:2px}
+.kicker:first-child{margin-top:0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+p code,li code,td code,.callout code{background:var(--code);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.side{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;margin-top:28px}
+.side>.panel{position:sticky;top:56px}
+@media (max-width:900px){.side{grid-template-columns:1fr}.side>.panel{position:static}}
+.callout{border-left:3px solid var(--a);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;max-width:none}
+.callout.warn{border-color:var(--warn)}
+.callout p{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+ul{max-width:76ch;padding-left:22px}
+li{margin:3px 0}
+.math{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:1.05em}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math}
+.formula{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:12px 0;overflow-x:auto;overflow-y:hidden}
+.formula math[display=block]{font-size:19px;margin:6px 0}
+/* controls */
+.ctl{margin:10px 0}
+.ctl-top{display:flex;justify-content:space-between;font-size:14px}
+.ctl-top output{font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--a)}
+select,button{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
+.panel-h{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+.panel-h:first-child{margin-top:0}
+/* stat boxes */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.stat{background:var(--soft);border-radius:10px;padding:7px 10px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.yes{color:var(--good)} .no{color:var(--bad)}
+/* by-hand worked arithmetic */
+.hand{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0}
+.hand .hand-h{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.hand div.row{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:16px;line-height:1.75;font-variant-numeric:tabular-nums;overflow-x:auto;white-space:nowrap}
+.hand b{font-weight:700}
+/* code blocks */
+.code{margin:12px 0 20px;border:1px solid var(--line);border-radius:10px;background:var(--code);overflow:hidden}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 8px;border-bottom:1px solid var(--line)}
+.code-bar .seg button{padding:3px 12px;font-size:13px}
+.code-label{font-size:13px;color:var(--muted);font-weight:600;padding-left:4px}
+.copy{font-size:12.5px;padding:3px 10px;background:var(--panel)}
+.copy.done{color:var(--good);border-color:var(--good)}
+.code pre{margin:0;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.55;tab-size:4}
+.code pre[hidden]{display:none}
+.tk-k{color:var(--tk-k)} .tk-s{color:var(--tk-s)} .tk-n{color:var(--tk-n)} .tk-f{color:var(--tk-f)} .tk-b{color:var(--tk-b)}
+.tk-c{color:var(--tk-c);font-style:italic}
+.live{font-style:normal;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--a) 13%,transparent);border-radius:3px;padding:0 2px}
+.tk-c .live{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.tablewrap{overflow-x:auto}
+footer{margin-top:60px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<nav><div class="inner">
+  <a href="index.html#one"><b>← Bayesian model error</b></a>
+  <a href="#point">Point errors</a>
+  <a href="#density">Density &amp; log score</a>
+  <a href="#pit">PIT</a>
+  <a href="#intervals">Intervals</a>
+  <a href="#iscore">Interval score</a>
+  <a href="#crps">CRPS</a>
+  <a href="#draws">From draws</a>
+  <a href="#all">All in one</a>
+</div></nav>
+<main id="top">
+
+<h1>Computing the Part 1 numbers in Python</h1>
+<p class="lede"><a href="index.html#one">Part 1 of the guide</a> scores one forecast, <span class="math">Normal(μ, σ)</span>, against one outcome <i>y</i>. This page shows how each of those numbers is calculated: the formula, the arithmetic for the current values, and code you can copy in NumPy, SciPy or PyMC.</p>
+
+<div class="side">
+  <div class="panel">
+    <p class="panel-h">Forecast and outcome</p>
+    <div id="controls"></div>
+    <p class="panel-h">Library</p>
+    <div class="seg lib-seg" id="lib-main"></div>
+    <p class="panel-h">Values the code prints</p>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div>
+<div class="callout"><p><b>How to read the code.</b> Every snippet runs on its own: paste it into Python and it prints the numbers shown in its comments. Values highlighted <span class="live">like this</span> follow the sliders. Pick a library once and every block switches to it.</p></div>
+<div class="callout warn"><p><b>What each library is missing.</b> NumPy has no <code>erf</code> and no inverse normal CDF, so the NumPy tabs use <code>math.erf</code> and <code>statistics.NormalDist</code> from the standard library. PyMC has no CRPS or interval score. Its tabs get the density, CDF and quantiles from the distribution (<code>pm.logp</code>, <code>pm.logcdf</code>, <code>pm.icdf</code>) and do the rest in NumPy.</p></div>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 1</div>
+<h2 id="point">Standardized miss and point errors</h2>
+<p>Start with the miss <span class="math">y − μ</span>. Dividing it by σ gives <b>z</b>, the miss measured in forecast SDs. Most of the Normal formulas below only depend on z, with σ added back in for the units.</p>
+<div class="formula"><math display="block"><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><mi>y</mi><mo>−</mo><mi>μ</mi></mrow><mi>σ</mi></mfrac><mspace width="2em"/><mtext>abs error</mtext><mo>=</mo><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo><mi>y</mi><mo>−</mo><mi>μ</mi><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo><mspace width="2em"/><mtext>squared error</mtext><mo>=</mo><msup><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><mi>μ</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></math></div>
+<div class="hand" id="hand-point"></div>
+<div class="code">
+<script type="text/x-python" data-lib="any" data-label="Python (same in every library)">
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}   # outcome, forecast mean, forecast SD
+
+z = (y - mu) / sigma
+abs_err = abs(y - mu)
+sq_err = (y - mu) ** 2
+print(z)        # {{z}}
+print(abs_err)  # {{abs_err}}
+print(sq_err)   # {{sq_err}}
+</script>
+</div>
+<p class="small muted">These errors only use the forecast's center and ignore σ. MAE and RMSE in the guide are these values averaged over data points (RMSE takes the square root of the mean).</p>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 2</div>
+<h2 id="density">Predictive density and the log score</h2>
+<p>The density <span class="math">p(y)</span> is the height of the forecast curve at the outcome. The log score is <span class="math">−log p(y)</span>. For a Normal, taking the log splits it into three parts: one for the miss, one for the spread, and a constant.</p>
+<div class="formula"><math display="block"><mrow><mi>p</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>σ</mi><msqrt><mrow><mn>2</mn><mi>π</mi></mrow></msqrt></mrow></mfrac><msup><mi>e</mi><mrow><mo>−</mo><msup><mi>z</mi><mn>2</mn></msup><mo>/</mo><mn>2</mn></mrow></msup><mspace width="2.5em"/><mo>−</mo><mi>log</mi><mspace width="0.2em"/><mi>p</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><munder><munder><mfrac><msup><mi>z</mi><mn>2</mn></msup><mn>2</mn></mfrac><mo>⏟</mo></munder><mtext>miss</mtext></munder><mo>+</mo><munder><munder><mrow><mi>log</mi><mspace width="0.2em"/><mi>σ</mi></mrow><mo>⏟</mo></munder><mtext>spread</mtext></munder><mo>+</mo><munder><munder><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>log</mi><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><mo stretchy="false">)</mo></mrow><mo>⏟</mo></munder><mtext>≈ 0.919</mtext></munder></mrow></math></div>
+<div class="hand" id="hand-density"></div>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+import numpy as np
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+z = (y - mu) / sigma
+pdf = np.exp(-0.5 * z**2) / (sigma * np.sqrt(2 * np.pi))
+log_score = 0.5 * z**2 + np.log(sigma) + 0.5 * np.log(2 * np.pi)   # = -log(pdf), but never underflows
+print(pdf)        # {{pdf}}
+print(log_score)  # {{log_score}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+pdf = norm.pdf(y, loc=mu, scale=sigma)
+log_score = -norm.logpdf(y, loc=mu, scale=sigma)
+print(pdf)        # {{pdf}}
+print(log_score)  # {{log_score}}
+</script>
+<script type="text/x-python" data-lib="pymc">
+import numpy as np
+import pymc as pm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+forecast = pm.Normal.dist(mu=mu, sigma=sigma)
+log_p = pm.logp(forecast, y).eval()     # PyMC works in log space
+pdf = np.exp(log_p)
+log_score = -log_p
+print(pdf)        # {{pdf}}
+print(log_score)  # {{log_score}}
+</script>
+</div>
+<div class="callout"><p><b>Take the log of the density formula, not of the density.</b> When the miss is large, <code>pdf</code> rounds down to exactly 0 (at <span class="math">z ≈ 39</span> in float64), and <code>-np.log(pdf)</code> becomes <code>inf</code>. <code>norm.logpdf</code>, <code>pm.logp</code> and the three-part formula stay finite.</p>
+<p><b>Dawid–Sebastiani</b> is <code>z**2 + 2*np.log(sigma)</code>. For a Normal it's twice the log score minus the constant <span class="math">log 2π</span>, so both scores rank forecasts the same way.</p></div>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 3</div>
+<h2 id="pit">PIT: where y falls in its own forecast</h2>
+<p>The probability integral transform is the forecast CDF evaluated at the outcome: the share of forecast probability that lies below <i>y</i>. A single PIT value can't tell you much. Across many forecasts, a calibrated model gives PIT values that are spread evenly over 0 to 1.</p>
+<div class="formula"><math display="block"><mrow><mtext>PIT</mtext><mo>=</mo><mi>F</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mi>Φ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>erf</mi><mo stretchy="false">(</mo><mi>z</mi><mo>/</mo><msqrt><mn>2</mn></msqrt><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow></mrow></math></div>
+<div class="hand" id="hand-pit"></div>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+from math import erf   # NumPy has no erf; for arrays use scipy.special.erf
+import numpy as np
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+z = (y - mu) / sigma
+pit = 0.5 * (1 + erf(z / np.sqrt(2)))
+print(pit)  # {{pit}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+pit = norm.cdf(y, loc=mu, scale=sigma)
+print(pit)  # {{pit}}
+</script>
+<script type="text/x-python" data-lib="pymc">
+import numpy as np
+import pymc as pm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+forecast = pm.Normal.dist(mu=mu, sigma=sigma)
+pit = np.exp(pm.logcdf(forecast, y).eval())
+print(pit)  # {{pit}}
+</script>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 4</div>
+<h2 id="intervals">Central intervals and coverage</h2>
+<p>The central 80% interval cuts 10% off each tail, so it runs from the 0.1 quantile to the 0.9 quantile. For a Normal, that's μ plus or minus a fixed number of SDs. "In the interval?" is a yes or no for one forecast. Coverage (cov80, cov95) is the share of yeses over many forecasts.</p>
+<div class="formula"><math display="block"><mrow><mo stretchy="false">[</mo><mi>μ</mi><mo>−</mo><msub><mi>q</mi><mi>L</mi></msub><mi>σ</mi><mo>,</mo><mspace width="0.3em"/><mi>μ</mi><mo>+</mo><msub><mi>q</mi><mi>L</mi></msub><mi>σ</mi><mo stretchy="false">]</mo><mo>,</mo><mspace width="1.5em"/><msub><mi>q</mi><mi>L</mi></msub><mo>=</mo><msup><mi>Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mi>L</mi></mrow><mn>2</mn></mfrac><mo>)</mo></mrow><mspace width="1.5em"/><msub><mi>q</mi><mn>0.80</mn></msub><mo>=</mo><mn>1.2816</mn><mo>,</mo><mspace width="0.5em"/><msub><mi>q</mi><mn>0.95</mn></msub><mo>=</mo><mn>1.9600</mn></mrow></math></div>
+<div class="hand" id="hand-intervals"></div>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+from statistics import NormalDist   # NumPy has no inverse normal CDF
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+q80 = NormalDist().inv_cdf(0.9)     # 1.2816
+q95 = NormalDist().inv_cdf(0.975)   # 1.9600
+lo80, hi80 = mu - q80 * sigma, mu + q80 * sigma
+lo95, hi95 = mu - q95 * sigma, mu + q95 * sigma
+in80 = lo80 <= y <= hi80
+in95 = lo95 <= y <= hi95
+print(lo80, hi80, in80)  # {{lo80}} {{hi80}} {{in80}}
+print(lo95, hi95, in95)  # {{lo95}} {{hi95}} {{in95}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+lo80, hi80 = norm.ppf([0.1, 0.9], loc=mu, scale=sigma)
+lo95, hi95 = norm.ppf([0.025, 0.975], loc=mu, scale=sigma)
+in80 = lo80 <= y <= hi80
+in95 = lo95 <= y <= hi95
+print(lo80, hi80, in80)  # {{lo80}} {{hi80}} {{in80}}
+print(lo95, hi95, in95)  # {{lo95}} {{hi95}} {{in95}}
+</script>
+<script type="text/x-python" data-lib="pymc">
+import pymc as pm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+forecast = pm.Normal.dist(mu=mu, sigma=sigma)
+lo80, hi80 = pm.icdf(forecast, [0.1, 0.9]).eval()
+lo95, hi95 = pm.icdf(forecast, [0.025, 0.975]).eval()
+in80 = lo80 <= y <= hi80
+in95 = lo95 <= y <= hi95
+print(lo80, hi80, in80)  # {{lo80}} {{hi80}} {{in80}}
+print(lo95, hi95, in95)  # {{lo95}} {{hi95}} {{in95}}
+</script>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 5</div>
+<h2 id="iscore">Interval score</h2>
+<p>Coverage alone can be gamed with very wide intervals. The interval score adds a penalty to stop that. It's the interval's width, plus <span class="math">2/α</span> times how far <i>y</i> lands outside it, where α = 1 − level. For an 80% interval, every unit of miss outside the interval costs 10 units of score.</p>
+<div class="formula"><math display="block"><mrow><msub><mtext>IS</mtext><mi>α</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mi>u</mi><mo>−</mo><mi>l</mi><mo stretchy="false">)</mo><mo>+</mo><mfrac><mn>2</mn><mi>α</mi></mfrac><mi>max</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mi>l</mi><mo>−</mo><mi>y</mi><mo stretchy="false">)</mo><mo>+</mo><mfrac><mn>2</mn><mi>α</mi></mfrac><mi>max</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mi>y</mi><mo>−</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></math></div>
+<div class="hand" id="hand-iscore"></div>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+from statistics import NormalDist
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+def interval_score(lo, hi, y, alpha):
+    return (hi - lo) + 2 / alpha * max(0, lo - y) + 2 / alpha * max(0, y - hi)
+
+q80, q95 = NormalDist().inv_cdf(0.9), NormalDist().inv_cdf(0.975)
+is80 = interval_score(mu - q80 * sigma, mu + q80 * sigma, y, alpha=0.2)
+is95 = interval_score(mu - q95 * sigma, mu + q95 * sigma, y, alpha=0.05)
+print(is80)  # {{is80}}
+print(is95)  # {{is95}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+import numpy as np
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+def interval_score(y, mu, sigma, level):
+    alpha = 1 - level
+    lo, hi = norm.ppf([alpha / 2, 1 - alpha / 2], loc=mu, scale=sigma)
+    return (hi - lo) + 2 / alpha * np.maximum(0, lo - y) + 2 / alpha * np.maximum(0, y - hi)
+
+is80 = interval_score(y, mu, sigma, 0.80)
+is95 = interval_score(y, mu, sigma, 0.95)
+print(is80)  # {{is80}}
+print(is95)  # {{is95}}
+</script>
+<script type="text/x-python" data-lib="pymc">
+import numpy as np
+import pymc as pm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+forecast = pm.Normal.dist(mu=mu, sigma=sigma)
+
+def interval_score(y, level):
+    alpha = 1 - level
+    lo, hi = pm.icdf(forecast, [alpha / 2, 1 - alpha / 2]).eval()
+    return (hi - lo) + 2 / alpha * np.maximum(0, lo - y) + 2 / alpha * np.maximum(0, y - hi)
+
+is80 = interval_score(y, 0.80)
+is95 = interval_score(y, 0.95)
+print(is80)  # {{is80}}
+print(is95)  # {{is95}}
+</script>
+</div>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 6</div>
+<h2 id="crps">CRPS</h2>
+<p>CRPS integrates the squared gap between the forecast CDF and a step at <i>y</i>. It has a second form that's easier to compute from samples: the expected distance from a forecast draw <i>X</i> to <i>y</i>, minus half the expected distance between two independent draws. For a Normal, the integral has a closed form in z.</p>
+<div class="formula"><math display="block"><mrow><mtext>CRPS</mtext><mo>=</mo><mo>∫</mo><msup><mrow><mo stretchy="false">(</mo><mi>F</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>−</mo><mn>𝟙</mn><mo stretchy="false">{</mo><mi>x</mi><mo>≥</mo><mi>y</mi><mo stretchy="false">}</mo><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mi>d</mi><mi>x</mi><mo>=</mo><mi>E</mi><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo><mi>X</mi><mo>−</mo><mi>y</mi><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>E</mi><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo><mi>X</mi><mo>−</mo><msup><mi>X</mi><mo>′</mo></msup><mo stretchy="false" lspace="0.05em" rspace="0.05em">|</mo></mrow></math>
+<math display="block"><mrow><msub><mtext>CRPS</mtext><mtext>Normal</mtext></msub><mo>=</mo><mi>σ</mi><mrow><mo>[</mo><mi>z</mi><mo stretchy="false">(</mo><mn>2</mn><mi>Φ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>+</mo><mn>2</mn><mi>φ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>−</mo><mfrac><mn>1</mn><msqrt><mi>π</mi></msqrt></mfrac><mo>]</mo></mrow></mrow></math></div>
+<div class="hand" id="hand-crps"></div>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+from math import erf
+import numpy as np
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+z = (y - mu) / sigma
+Phi = 0.5 * (1 + erf(z / np.sqrt(2)))          # standard normal CDF at z
+phi = np.exp(-0.5 * z**2) / np.sqrt(2 * np.pi)  # standard normal density at z
+crps = sigma * (z * (2 * Phi - 1) + 2 * phi - 1 / np.sqrt(np.pi))
+print(crps)  # {{crps}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+import numpy as np
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+z = (y - mu) / sigma
+crps = sigma * (z * (2 * norm.cdf(z) - 1) + 2 * norm.pdf(z) - 1 / np.sqrt(np.pi))
+print(crps)  # {{crps}}
+</script>
+<script type="text/x-python" data-lib="pymc">
+import numpy as np
+import pymc as pm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+z = (y - mu) / sigma
+std = pm.Normal.dist(mu=0, sigma=1)
+Phi = np.exp(pm.logcdf(std, z).eval())
+phi = np.exp(pm.logp(std, z).eval())
+crps = sigma * (z * (2 * Phi - 1) + 2 * phi - 1 / np.sqrt(np.pi))
+print(crps)  # {{crps}}
+</script>
+</div>
+<p class="small muted">Check it with the sliders: as σ shrinks, CRPS approaches the absolute error <span class="math">|y − μ|</span>. The packages <code>scoringrules</code> and <code>properscoring</code> include this closed form, plus versions for other distributions and for samples.</p>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 7</div>
+<h2 id="draws">The same numbers from posterior draws</h2>
+<p>A fitted Bayesian model doesn't give you one Normal. It gives S posterior draws of the parameters, and the predictive distribution is the average of the S Normals they define. You can't use closed forms for that mixture, but each quantity has a sample version:</p>
+<ul>
+  <li><b>Log score:</b> average the densities across draws, <i>then</i> take the log. Use log-sum-exp so it stays stable: <span class="math">−[logsumexp<sub>s</sub> log p(y | θ<sub>s</sub>) − log S]</span>. Averaging the log densities instead gives a different, smaller number, which is not the log predictive density.</li>
+  <li><b>PIT:</b> the share of predictive draws below <i>y</i>. If you have the parameter draws, average <span class="math">F(y | θ<sub>s</sub>)</span> instead, which is less noisy.</li>
+  <li><b>Intervals:</b> quantiles of the predictive draws.</li>
+  <li><b>CRPS:</b> <span class="math">mean |x<sub>s</sub> − y| − ½ mean |x<sub>s</sub> − x<sub>s′</sub>|</span>. Sorting the draws gives the second term in <span class="math">O(S log S)</span>.</li>
+</ul>
+<p>The NumPy and SciPy tabs make up posterior draws near (μ, σ), so their results land close to the closed-form values (shown with ≈). That only holds while <i>y</i> is within about 3σ of μ. Further out, the uncertainty in σ fattens the mixture's tails, and the log score comes out much better than the single-Normal value. Push <i>y</i> to 5 with σ = 0.2 and run the code to see it. The PyMC tab fits a real model to simulated data.</p>
+<div class="code">
+<script type="text/x-python" data-lib="numpy">
+import numpy as np
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+rng = np.random.default_rng(0)
+S = 20_000
+# Stand-ins for posterior draws of the parameters (a real model gives you these)
+mu_s = rng.normal(mu, 0.1 * sigma, S)
+sigma_s = sigma * np.exp(rng.normal(0, 0.05, S))
+x_s = rng.normal(mu_s, sigma_s)       # one posterior predictive draw per parameter draw
+
+# log score: log of the AVERAGE density, via log-sum-exp
+loglik_s = -0.5 * ((y - mu_s) / sigma_s) ** 2 - np.log(sigma_s) - 0.5 * np.log(2 * np.pi)
+m = loglik_s.max()
+log_score = -(m + np.log(np.mean(np.exp(loglik_s - m))))
+
+pit = np.mean(x_s < y)
+lo80, hi80 = np.quantile(x_s, [0.1, 0.9])
+
+xs = np.sort(x_s)
+i = np.arange(1, S + 1)
+crps = np.mean(np.abs(x_s - y)) - np.sum((2 * i - S - 1) * xs) / S**2
+
+print(log_score)  # ≈ {{log_score}}
+print(pit)        # ≈ {{pit}}
+print(lo80, hi80) # ≈ {{lo80}} {{hi80}}
+print(crps)       # ≈ {{crps}}
+</script>
+<script type="text/x-python" data-lib="scipy">
+import numpy as np
+from scipy.special import logsumexp
+from scipy.stats import norm
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+rng = np.random.default_rng(0)
+S = 20_000
+# Stand-ins for posterior draws of the parameters (a real model gives you these)
+mu_s = rng.normal(mu, 0.1 * sigma, S)
+sigma_s = sigma * np.exp(rng.normal(0, 0.05, S))
+x_s = norm.rvs(mu_s, sigma_s, random_state=rng)   # posterior predictive draws
+
+log_score = -(logsumexp(norm.logpdf(y, mu_s, sigma_s)) - np.log(S))
+pit = norm.cdf(y, mu_s, sigma_s).mean()           # smoother than np.mean(x_s < y)
+lo80, hi80 = np.quantile(x_s, [0.1, 0.9])
+
+xs = np.sort(x_s)
+i = np.arange(1, S + 1)
+crps = np.mean(np.abs(x_s - y)) - np.sum((2 * i - S - 1) * xs) / S**2
+
+print(log_score)  # ≈ {{log_score}}
+print(pit)        # ≈ {{pit}}
+print(lo80, hi80) # ≈ {{lo80}} {{hi80}}
+print(crps)       # ≈ {{crps}}
+</script>
+<script type="text/x-python" data-lib="pymc" data-slow>
+import numpy as np
+import pymc as pm
+from scipy.special import logsumexp
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+
+# Fit a model to 50 past observations, then score the new outcome y
+rng = np.random.default_rng(1)
+data = rng.normal(mu, sigma, size=50)
+with pm.Model():
+    m = pm.Normal("m", 0, 10)
+    s = pm.HalfNormal("s", 5)
+    pm.Normal("obs", m, s, observed=data)
+    idata = pm.sample(1000, chains=2, progressbar=False, random_seed=1)
+
+m_s = idata.posterior["m"].values.ravel()   # S = 2000 posterior draws
+s_s = idata.posterior["s"].values.ravel()
+S = len(m_s)
+
+loglik_s = pm.logp(pm.Normal.dist(m_s, s_s), y).eval()   # log p(y | theta_s), shape (S,)
+log_score = -(logsumexp(loglik_s) - np.log(S))
+x_s = pm.draw(pm.Normal.dist(m_s, s_s), random_seed=2)   # posterior predictive draws
+pit = np.mean(x_s < y)
+lo80, hi80 = np.quantile(x_s, [0.1, 0.9])
+xs, i = np.sort(x_s), np.arange(1, S + 1)
+crps = np.mean(np.abs(x_s - y)) - np.sum((2 * i - S - 1) * xs) / S**2
+
+# Close to the closed-form values, but not equal: the model
+# learned mu and sigma from 50 noisy points.
+print(log_score, pit, lo80, hi80, crps)
+</script>
+</div>
+<p class="small muted">For many data points, <code>loglik</code> has shape <code>(S, N)</code>. Apply <code>logsumexp(loglik, axis=0)</code> to get one log predictive density per point. On held-out data their sum is the ELPD. <a href="index.html#code">Part 7 of the guide</a> has vectorized versions of every function.</p>
+
+<!-- ============================================================ -->
+<div class="kicker">Step 8</div>
+<h2 id="all">All of Part 1 in one function</h2>
+<p>A SciPy function that returns every number from the Part 1 panel. It works on one forecast or on arrays with one value per data point. Average each entry over the points to get the guide's summary metrics: mean log score, mean CRPS, and coverage as the mean of <code>in80</code>.</p>
+<div class="code">
+<script type="text/x-python" data-lib="any" data-label="SciPy · copy-paste reference">
+import numpy as np
+from scipy.stats import norm
+
+def part1_metrics(y, mu, sigma):
+    """Every Part 1 number for Normal(mu, sigma) forecasts of outcomes y.
+    Works on scalars or on equal-length arrays (one entry per data point)."""
+    y, mu, sigma = (np.asarray(v, dtype=float) for v in (y, mu, sigma))
+    z = (y - mu) / sigma
+    out = {
+        "z": z,
+        "abs_err": np.abs(y - mu),
+        "sq_err": (y - mu) ** 2,
+        "pdf": norm.pdf(y, mu, sigma),
+        "log_score": -norm.logpdf(y, mu, sigma),
+        "ds": z**2 + 2 * np.log(sigma),                  # Dawid-Sebastiani
+        "pit": norm.cdf(z),
+        "crps": sigma * (z * (2 * norm.cdf(z) - 1) + 2 * norm.pdf(z) - 1 / np.sqrt(np.pi)),
+    }
+    for level in (0.80, 0.95):
+        alpha, k = 1 - level, round(100 * level)
+        lo = mu + norm.ppf(alpha / 2) * sigma
+        hi = mu + norm.ppf(1 - alpha / 2) * sigma
+        out[f"in{k}"] = (lo <= y) & (y <= hi)
+        out[f"is{k}"] = (hi - lo) + 2 / alpha * np.maximum(0, lo - y) + 2 / alpha * np.maximum(0, y - hi)
+    return out
+
+y, mu, sigma = {{y}}, {{mu}}, {{sigma}}
+m = part1_metrics(y, mu, sigma)
+print(m["log_score"], m["crps"], m["pit"])  # {{log_score}} {{crps}} {{pit}}
+print(m["is80"], m["in80"], m["ds"])        # {{is80}} {{in80}} {{ds}}
+
+# Many forecasts at once: pass arrays, then average over points
+many = part1_metrics(y=[0.3, -1.1, 2.4, 0.9], mu=[0.0, -0.5, 1.0, 1.2], sigma=[1.0, 0.8, 1.5, 0.5])
+print(many["log_score"].mean(), many["crps"].mean(), many["in80"].mean())
+</script>
+</div>
+
+<footer>
+<p>Every snippet on this page is tested. <code>make test</code> pulls each code block out of this file, runs it for several values of y and σ, and checks what it prints against an independent SciPy calculation. It also renders the page in headless Chrome and checks that the numbers in the comments match what the code prints.</p>
+<p><a href="index.html">← Back to the interactive guide</a></p>
+</footer>
+  </div>
+</div>
+</main>
+
+<script>
+"use strict";
+// ================================================================ math (same as index.html)
+const SQRT2PI = Math.sqrt(2 * Math.PI), LOG2PI = Math.log(2 * Math.PI), SQRTPI = Math.sqrt(Math.PI);
+const phi = z => Math.exp(-0.5 * z * z) / SQRT2PI;
+function erf(x) { // Abramowitz-Stegun 7.1.26
+  const s = x < 0 ? -1 : 1; x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+function Phinv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p <= 1 - pl) { q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+const Z80 = Phinv(0.9), Z95 = Phinv(0.975);
+
+function metrics(y, mu, s) {
+  const z = (y - mu) / s, e = y - mu;
+  const lo80 = mu - Z80 * s, hi80 = mu + Z80 * s, lo95 = mu - Z95 * s, hi95 = mu + Z95 * s;
+  const is = (lo, hi, a) => (hi - lo) + 2 / a * Math.max(0, lo - y) + 2 / a * Math.max(0, y - hi);
+  return {
+    z, abs_err: Math.abs(e), sq_err: e * e,
+    pdf: phi(z) / s, log_score: 0.5 * z * z + Math.log(s) + 0.5 * LOG2PI, ds: z * z + 2 * Math.log(s),
+    pit: Phi(z), lo80, hi80, lo95, hi95,
+    in80: lo80 <= y && y <= hi80, in95: lo95 <= y && y <= hi95,
+    is80: is(lo80, hi80, 0.2), is95: is(lo95, hi95, 0.05),
+    crps: s * (z * (2 * Phi(z) - 1) + 2 * phi(z) - 1 / SQRTPI),
+  };
+}
+
+// formatting: py* = what Python code/comments show (ASCII), f = prose (Unicode minus)
+const pyNum = v => { let s = String(+v.toFixed(2)); if (!/[.e]/.test(s)) s += ".0"; return s; };
+const pyVal = v => typeof v === "boolean" ? (v ? "True" : "False") : !Number.isFinite(v) ? (v > 0 ? "inf" : "-inf") : v.toFixed(4);
+const f = (v, d = 3) => !Number.isFinite(v) ? (v > 0 ? "∞" : "−∞") : v.toFixed(d).replace(/^-/, "−");
+
+// ================================================================ state
+const S = { y: 1.2, mu: 0, sigma: 1, lib: "scipy" };
+const qs = new URLSearchParams(location.search);
+for (const k of ["y", "sigma"]) { const v = parseFloat(qs.get(k)); if (Number.isFinite(v) && (k !== "sigma" || v > 0)) S[k] = v; }
+try { const l = localStorage.getItem("bayes-eval-lib"); if (["numpy", "scipy", "pymc"].includes(l)) S.lib = l; } catch (e) {}
+if (["numpy", "scipy", "pymc"].includes(qs.get("lib"))) S.lib = qs.get("lib");
+const LIBS = [["numpy", "NumPy"], ["scipy", "SciPy"], ["pymc", "PyMC"]];
+
+// ================================================================ Python syntax highlighting
+const KW = new Set("False None True and as assert break class continue def del elif else except finally for from global if import in is lambda not or pass raise return try while with yield".split(" "));
+const BI = new Set("abs all any bool dict enumerate float int len list map max min print range repr round sorted str sum tuple zip".split(" "));
+const TOKEN = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rRbBfF]{0,2}"(?:\\.|[^"\\\n])*"|[rRbBfF]{0,2}'(?:\\.|[^'\\\n])*')|(\b\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?\b|\.\d+\b)|([A-Za-z_]\w*)/g;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(src) {
+  let out = "", last = 0, m, prev = "";
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(src))) {
+    out += esc(src.slice(last, m.index)); last = TOKEN.lastIndex;
+    const t = m[0];
+    let cls = "";
+    if (m[1]) cls = "c";
+    else if (m[2]) cls = "s";
+    else if (m[3]) cls = "n";
+    else if (KW.has(t)) cls = "k";
+    else if (prev === "def") cls = "f";
+    else if (BI.has(t) && src[last] === "(") cls = "b";
+    else if (src[last] === "(") cls = "f";
+    if (m[4]) prev = t;
+    out += cls ? `<span class="tk-${cls}">${esc(t)}</span>` : esc(t);
+  }
+  return out + esc(src.slice(last));
+}
+// {{key}} placeholders become live <span class="live" data-k="key"> after highlighting.
+// They are swapped for sentinel characters first so no token rule can split them.
+function renderCode(raw) {
+  const keys = [];
+  // (private-use characters: not digits or \w, so neither the number nor the identifier rule can touch them)
+  const marked = raw.replace(/\{\{(\w+)\}\}/g, (_, k) => { keys.push(k); return String.fromCharCode(0xE000 + keys.length - 1); });
+  return highlight(marked).replace(/[-]/g, ch => `<span class="live" data-k="${keys[ch.charCodeAt(0) - 0xE000]}"></span>`);
+}
+
+// ================================================================ code blocks: tabs + copy
+const groups = [];
+document.querySelectorAll(".code").forEach(box => {
+  const scripts = [...box.querySelectorAll('script[type="text/x-python"]')];
+  const bar = document.createElement("div"); bar.className = "code-bar";
+  const pres = scripts.map(sc => {
+    const pre = document.createElement("pre"); pre.className = "hl"; pre.dataset.lib = sc.dataset.lib;
+    const code = document.createElement("code");
+    code.innerHTML = renderCode(sc.textContent.replace(/^\n+/, "").replace(/\s+$/, ""));
+    pre.appendChild(code); return pre;
+  });
+  if (scripts.length === 1) {
+    const lab = document.createElement("span"); lab.className = "code-label"; lab.textContent = scripts[0].dataset.label || "Python";
+    bar.appendChild(lab);
+  } else {
+    const seg = document.createElement("div"); seg.className = "seg lib-seg"; bar.appendChild(seg);
+  }
+  const copy = document.createElement("button"); copy.className = "copy"; copy.type = "button"; copy.textContent = "Copy";
+  copy.addEventListener("click", () => {
+    const pre = pres.find(p => !p.hidden), text = pre.textContent + "\n";
+    const done = () => { copy.textContent = "Copied ✓"; copy.classList.add("done"); setTimeout(() => { copy.textContent = "Copy"; copy.classList.remove("done"); }, 1400); };
+    const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } finally { ta.remove(); } };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  });
+  bar.appendChild(copy);
+  box.replaceChildren(bar, ...pres);
+  groups.push(pres);
+});
+
+document.querySelectorAll(".lib-seg").forEach(seg => {
+  for (const [id, name] of LIBS) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.lib = id; b.textContent = name;
+    b.addEventListener("click", () => setLib(id, b)); seg.appendChild(b);
+  }
+});
+function setLib(lib, clicked) {
+  S.lib = lib;
+  try { localStorage.setItem("bayes-eval-lib", lib); } catch (e) {}
+  const before = clicked && clicked.getBoundingClientRect().top;
+  for (const pres of groups) if (pres.length > 1) pres.forEach(p => p.hidden = p.dataset.lib !== lib);
+  document.querySelectorAll(".lib-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lib === lib));
+  // switching tabs changes block heights above the click; keep the clicked bar where it was
+  if (clicked) window.scrollBy(0, clicked.getBoundingClientRect().top - before);
+}
+
+// ================================================================ sliders
+function addSlider(host, o) {
+  const w = document.createElement("div"); w.className = "ctl";
+  w.innerHTML = `<div class="ctl-top"><span>${o.label}</span><output></output></div><input type="range" min="${o.min}" max="${o.max}" step="${o.step}" aria-label="${o.label.replace(/<[^>]+>/g, "")}">`;
+  if (o.hint) { const h = document.createElement("div"); h.className = "small muted"; h.style.marginTop = "-2px"; h.innerHTML = o.hint; w.appendChild(h); }
+  const inp = w.querySelector("input"), out = w.querySelector("output");
+  inp.value = o.get(); out.textContent = o.get().toFixed(2);
+  inp.addEventListener("input", () => { o.set(+inp.value); out.textContent = (+inp.value).toFixed(2); render(); });
+  host.appendChild(w);
+}
+const ctl = document.getElementById("controls");
+addSlider(ctl, { label: "Outcome <i>y</i>", min: -5, max: 5, step: 0.05, get: () => S.y, set: v => S.y = v });
+addSlider(ctl, { label: "Forecast SD σ", min: 0.2, max: 3, step: 0.05, get: () => S.sigma, set: v => S.sigma = v, hint: "Forecast mean μ is fixed at 0, as in the guide" });
+
+// ================================================================ render
+const STAT_ROWS = [["z", "z"], ["abs error", "abs_err"], ["sq. error", "sq_err"], ["density p(y)", "pdf"], ["log score", "log_score"],
+  ["Dawid–Seb.", "ds"], ["PIT", "pit"], ["in 80%?", "in80"], ["in 95%?", "in95"], ["IS 80%", "is80"], ["IS 95%", "is95"], ["CRPS", "crps"]];
+const hand = (id, rows) => { document.getElementById(id).innerHTML = `<div class="hand-h">By hand, for the current values</div>` + rows.map(r => `<div class="row">${r}</div>`).join(""); };
+
+function render() {
+  const { y, mu, sigma: s } = S, M = metrics(y, mu, s), z = M.z;
+  const vals = Object.assign({ y: pyNum(y), mu: pyNum(mu), sigma: pyNum(s) }, Object.fromEntries(Object.entries(M).map(([k, v]) => [k, pyVal(v)])));
+  document.querySelectorAll(".live[data-k]").forEach(el => { el.textContent = vals[el.dataset.k] ?? "?"; });
+  const yn = b => b ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
+  document.getElementById("stats").innerHTML = STAT_ROWS.map(([lab, k]) =>
+    `<div class="stat"><div class="k">${lab}</div><div class="v">${typeof M[k] === "boolean" ? yn(M[k]) : f(M[k], 3)}</div></div>`).join("");
+
+  const ys = f(y, 2), ss = f(s, 2), ms = f(mu, 0);
+  hand("hand-point", [
+    `z = (y − μ) / σ = (${ys} − ${ms}) / ${ss} = <b>${f(z, 3)}</b>`,
+    `|y − μ| = <b>${f(M.abs_err, 3)}</b>, &nbsp; (y − μ)² = <b>${f(M.sq_err, 3)}</b>`,
+  ]);
+  hand("hand-density", [
+    `p(y) = e<sup>−z²/2</sup> / (σ√2π) = e<sup>${f(-z * z / 2, 3)}</sup> / (${ss} × 2.5066) = <b>${f(M.pdf, 4)}</b>`,
+    `−log p(y) = z²/2 + log σ + ½ log 2π = ${f(z * z / 2, 3)} + ${f(Math.log(s), 3)} + 0.919 = <b>${f(M.log_score, 3)}</b>`,
+    `Dawid–Sebastiani = z² + 2 log σ = ${f(z * z, 3)} + ${f(2 * Math.log(s), 3)} = <b>${f(M.ds, 3)}</b>`,
+  ]);
+  hand("hand-pit", [
+    `PIT = Φ(${f(z, 3)}) = <b>${f(M.pit, 4)}</b>: ${(100 * M.pit).toFixed(1)}% of the forecast lies below y`,
+  ]);
+  hand("hand-intervals", [
+    `80%: ${ms} ± 1.2816 × ${ss} = [${f(M.lo80, 3)}, ${f(M.hi80, 3)}] &nbsp; contains y = ${ys}? <b>${yn(M.in80)}</b>`,
+    `95%: ${ms} ± 1.9600 × ${ss} = [${f(M.lo95, 3)}, ${f(M.hi95, 3)}] &nbsp; contains y = ${ys}? <b>${yn(M.in95)}</b>`,
+  ]);
+  const isRow = (lab, lo, hi, a, v) => `${lab}: width ${f(hi - lo, 3)} + ${2 / a} × ${f(Math.max(0, lo - y), 3)} + ${2 / a} × ${f(Math.max(0, y - hi), 3)} = <b>${f(v, 3)}</b>`;
+  hand("hand-iscore", [isRow("80% (α = 0.2)", M.lo80, M.hi80, 0.2, M.is80), isRow("95% (α = 0.05)", M.lo95, M.hi95, 0.05, M.is95)]);
+  hand("hand-crps", [
+    `Φ(z) = ${f(Phi(z), 4)}, &nbsp; φ(z) = ${f(phi(z), 4)}, &nbsp; 1/√π = 0.5642`,
+    `CRPS = ${ss} × [${f(z, 3)} × ${f(2 * Phi(z) - 1, 4)} + 2 × ${f(phi(z), 4)} − 0.5642] = <b>${f(M.crps, 3)}</b> &nbsp; <span class="muted">(abs error ${f(M.abs_err, 3)})</span>`,
+  ]);
+}
+setLib(S.lib);
+render();
+</script>
+</body>
+</html>
